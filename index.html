@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel Saeb por escola</title>
+<meta name="claude:search" content="Painel de consulta dos resultados finais do Saeb 2021, 2023 e 2025 por escola estadual de uma regional de ensino de São Paulo. Mostra uma visão geral com tabela ordenável de escolas e uma fila de prioridade com simulador e uma página por escola com percentual de estudantes no nível adequado, zona de fronteira, distribuição por nível de proficiência, participação e comparação com escolas similares. Painel de indicadores educacionais com gráficos de barras, em tema claro e escuro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+/* Plano: painel de consulta, utilitário. Coluna única de cartões brancos sobre plano cinza azulado;
+   azul = adequado, laranja = zona de fronteira, cinza = abaixo da fronteira (contexto). */
+:root {
+  --page: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #171a1f;
+  --ink-2: #5d6470;
+  --line: #e3e6eb;
+  --axis: #c0c5cd;
+  --accent: #1b64be;
+  --c-adeq: #257de0;
+  --c-front: #f47230;
+  --c-abaixo: #767676;
+  --good: #006c10;
+  --bad: #b3261e;
+  --wash: #eef2f7;
+  --shadow: 0 6px 24px rgba(20, 30, 50, .14);
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0c0d0f; --surface: #191919; --ink: #efefef; --ink-2: #a0a4ab; --line: #303236; --axis: #4a4d52;
+    --accent: #6aabf1; --c-adeq: #338ced; --c-front: #e76624; --c-abaixo: #8a8a8a;
+    --good: #53c556; --bad: #f08080; --wash: #222428; --shadow: 0 6px 24px rgba(0, 0, 0, .5);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0c0d0f; --surface: #191919; --ink: #efefef; --ink-2: #a0a4ab; --line: #303236; --axis: #4a4d52;
+  --accent: #6aabf1; --c-adeq: #338ced; --c-front: #e76624; --c-abaixo: #8a8a8a;
+  --good: #53c556; --bad: #f08080; --wash: #222428; --shadow: 0 6px 24px rgba(0, 0, 0, .5);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font: 400 15px/1.5 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; display: flex; flex-direction: column; gap: 16px; position: relative; }
+h1 { font: 600 30px/1.1 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 22px/1.2 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 600 15px/1.3 var(--body); margin: 0; }
+p { margin: 0; }
+a { color: var(--accent); }
+.muted { color: var(--ink-2); }
+.small { font-size: 13px; }
+.num { font-variant-numeric: tabular-nums; }
+header.top { display: flex; flex-direction: column; gap: 6px; }
+nav.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+nav.tabs a { padding: 8px 14px; text-decoration: none; color: var(--ink-2); font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field > span { font-size: 12px; color: var(--ink-2); font-weight: 500; }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { font: 500 14px var(--body); padding: 7px 12px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+select, input[type="search"] { font: 400 14px var(--body); padding: 7px 10px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); color: var(--ink); max-width: 100%; }
+button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible, th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tile .lab { font-size: 12.5px; color: var(--ink-2); }
+.tile .val { font: 600 26px/1.15 var(--body); }
+.tile .sub { font-size: 12.5px; color: var(--ink-2); }
+.minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+.mini .lab { font-size: 12px; color: var(--ink-2); }
+.mini .val { font: 600 20px/1.2 var(--body); }
+.mini .sub { font-size: 12px; color: var(--ink-2); }
+.delta { font-weight: 500; white-space: nowrap; }
+.delta.up { color: var(--good); }
+.delta.down { color: var(--bad); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.k-abaixo { background: var(--c-abaixo); } .k-front { background: var(--c-front); } .k-adeq { background: var(--c-adeq); }
+/* barra empilhada 100% */
+.stackrow { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 8px; }
+.stackrow .yr { font-size: 13px; color: var(--ink-2); }
+.stack { display: flex; gap: 2px; height: 22px; min-width: 0; }
+.stack span { display: block; height: 100%; min-width: 0; color: #fff; font-size: 11.5px; line-height: 22px; text-align: center; white-space: nowrap; }
+.stack span:first-child { border-radius: 4px 0 0 4px; } .stack span:last-child { border-radius: 0 4px 4px 0; }
+.stack.thin { height: 12px; min-width: 120px; }
+.gain { display: flex; gap: 2px; height: 12px; width: 150px; background: var(--wash); border-radius: 4px; overflow: hidden; }
+.gain span { display: block; height: 100%; }
+.alerta { color: var(--bad); font-weight: 500; white-space: nowrap; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.nodata { font-size: 13px; color: var(--ink-2); padding: 3px 0; }
+/* gráficos svg */
+.chart { position: relative; min-height: 190px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font: 400 11.5px var(--body); fill: var(--ink-2); }
+.chart text.v { fill: var(--ink); font-weight: 500; }
+.hit { cursor: pointer; }
+#tip { position: absolute; z-index: 5; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 8px 10px; font-size: 12.5px; line-height: 1.4; max-width: 260px; }
+#tip b { font-weight: 600; }
+/* tabela */
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; white-space: normal; min-width: 210px; }
+td.l, th.l { text-align: left; }
+thead th { font-weight: 500; color: var(--ink-2); font-size: 12.5px; vertical-align: bottom; }
+th button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+th button[aria-sort]::after { content: " ↓"; color: var(--accent); }
+th button[aria-sort="ascending"]::after { content: " ↑"; }
+tbody tr:hover { background: var(--wash); }
+td a { text-decoration: none; font-weight: 500; }
+td a:hover { text-decoration: underline; }
+details summary { cursor: pointer; color: var(--accent); font-size: 13.5px; }
+details[open] summary { margin-bottom: 8px; }
+.notes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.notes { max-width: 78ch; }
+[hidden] { display: none !important; }
+@media (max-width: 480px) { h1 { font-size: 25px; } .tile .val { font-size: 22px; } .card { padding: 12px; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <header class="top">
+    <h1>Saeb por escola</h1>
+    <p class="muted">Resultados finais do Saeb 2021, 2023 e 2025 das escolas estaduais da URE, conforme o Boletim da Escola do Inep.</p>
+  </header>
+
+  <nav class="tabs" aria-label="Seções">
+    <a href="#geral" id="tab-geral">Visão geral</a>
+    <a href="#prioridades" id="tab-prio">Prioridades</a>
+    <a href="#escola" id="tab-escola">Escola</a>
+  </nav>
+
+  <div class="controls" id="filtros">
+      <div class="field"><span>Etapa</span>
+        <div class="seg" id="seg-etapa" role="group" aria-label="Etapa">
+          <button type="button" data-v="5EF">5º ano EF</button><button type="button" data-v="9EF">9º ano EF</button><button type="button" data-v="3EM">Ensino Médio</button>
+        </div></div>
+      <div class="field"><span>Componente</span>
+        <div class="seg" id="seg-comp" role="group" aria-label="Componente">
+          <button type="button" data-v="LP">Língua Portuguesa</button><button type="button" data-v="MT">Matemática</button>
+        </div></div>
+      <label class="field"><span>Edição</span>
+        <select id="sel-ano"><option value="2025">2025</option><option value="2023">2023</option><option value="2021">2021</option></select></label>
+    </div>
+
+  <!-- VISÃO GERAL -->
+  <main id="view-geral" style="display:flex;flex-direction:column;gap:16px">
+    <p id="g-frase"></p>
+    <div class="tiles" id="g-tiles"></div>
+
+    <div class="grid2">
+      <section class="card">
+        <h3>Distribuição dos estudantes da URE por edição</h3>
+        <div class="legend"><span><i class="k-abaixo"></i>Abaixo da fronteira</span><span><i class="k-front"></i>Zona de fronteira</span><span><i class="k-adeq"></i>Adequado ou acima</span></div>
+        <div id="g-stack" style="display:flex;flex-direction:column;gap:8px"></div>
+        <p class="small muted" id="g-stack-nota"></p>
+      </section>
+      <section class="card">
+        <h3>Percentual adequado de cada escola, por nível socioeconômico (Inse)</h3>
+        <p class="small muted">Cada ponto é uma escola. A linha tracejada é o percentual da URE. Toque em um ponto para abrir a escola.</p>
+        <div class="chart" id="g-strip"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h3 id="g-tab-titulo">Escolas</h3>
+      <p class="small muted">Clique no título de uma coluna para ordenar e no nome da escola para abrir a página dela. As variações comparam com a edição anterior em que a escola teve resultado.</p>
+      <div class="tablewrap"><table id="g-table"><thead></thead><tbody></tbody></table></div>
+    </section>
+  </main>
+
+  <!-- PRIORIDADES -->
+  <main id="view-prio" hidden style="display:flex;flex-direction:column;gap:16px">
+    <p id="p-frase"></p>
+    <section class="card">
+      <h3>Nível e evolução de cada escola</h3>
+      <p class="small muted">Na horizontal, o percentual adequado na edição escolhida. Na vertical, a variação em pontos percentuais desde a edição anterior da escola. As linhas tracejadas marcam o percentual da URE e a variação zero. Toque em um ponto para abrir a escola.</p>
+      <div class="chart" id="p-quad"></div>
+      <div class="legend" id="p-quad-cont"></div>
+    </section>
+    <section class="card">
+      <h3 id="p-tab-titulo">Fila de prioridade</h3>
+      <div class="controls">
+        <label class="field" style="flex:1 1 260px;max-width:420px"><span>Parcela dos estudantes da zona de fronteira que cruza o corte: <b id="p-share-v">50%</b></span>
+          <input type="range" id="p-share" min="0" max="100" step="10" value="50"></label>
+      </div>
+      <p class="small muted">A simulação soma ao percentual adequado a parcela escolhida da zona de fronteira. A base crítica reúne os estudantes mais de 50 pontos abaixo do corte, para quem a distância até o nível adequado é maior. As contagens de estudantes são estimativas. Participação abaixo de 85% aparece com alerta, porque abaixo de 80% a escola fica sem resultado.</p>
+      <div class="legend"><span><i class="k-adeq"></i>Adequado na edição</span><span><i class="k-front"></i>Ganho simulado</span></div>
+      <div class="tablewrap"><table id="p-table"><thead></thead><tbody></tbody></table></div>
+    </section>
+    <section class="card">
+      <h3>Escolas que perderam o resultado nesta etapa</h3>
+      <p id="p-perda" class="small"></p>
+    </section>
+  </main>
+
+  <!-- ESCOLA -->
+  <main id="view-escola" hidden style="display:flex;flex-direction:column;gap:16px">
+    <div class="controls">
+      <label class="field"><span>Buscar por nome ou código Inep</span><input type="search" id="busca" placeholder="Digite parte do nome" autocomplete="off"></label>
+      <label class="field" style="flex:1 1 260px"><span>Escola</span><select id="sel-escola"></select></label>
+    </div>
+    <div id="e-corpo" style="display:flex;flex-direction:column;gap:16px"></div>
+  </main>
+
+  <section class="card notes">
+    <h3>Como ler este painel</h3>
+    <ul class="small">
+      <li><b>Fonte.</b> Consulta pública do Boletim da Escola no <a href="https://saeb.inep.gov.br/saeb/">Sistema Saeb do Inep</a>, resultados finais, coletados em 28/12/2026. As médias de 2025 foram conferidas com as planilhas do Ideb 2025 por escola publicadas pelo Inep.</li>
+      <li><b>Adequado.</b> Percentual de estudantes a partir de 200 pontos (5º ano), 275 (9º ano) e 300 (Ensino Médio) em Língua Portuguesa, e a partir de 225, 300 e 350 em Matemática. Esses cortes são os do movimento Todos Pela Educação. O Inep divulga a distribuição por nível, mas não define um ponto de corte oficial de adequação.</li>
+      <li><b>Zona de fronteira.</b> Estudantes no nível da escala imediatamente abaixo do corte, isto é, nos 25 pontos anteriores a ele.</li>
+      <li><b>Alunos na fronteira.</b> Estimativa: percentual do nível multiplicado pelo número de presentes. O boletim não divulga contagem de alunos por nível.</li>
+      <li><b>Base crítica.</b> Estudantes mais de 50 pontos abaixo do corte, ou seja, abaixo do nível anterior ao da zona de fronteira. É um recorte deste painel, não uma classificação do Inep.</li>
+      <li><b>URE.</b> Os percentuais da regional são médias das escolas ponderadas pelo número de estudantes presentes. Não incluem escolas sem resultado divulgado.</li>
+      <li><b>Escola sem resultado.</b> Pela Portaria Inep nº 435/2025, art. 22, a escola só tem resultado divulgado com pelo menos 10 estudantes presentes e 80% de participação. Em 2021, poucas escolas tiveram resultado no 9º ano e no Ensino Médio.</li>
+      <li><b>Escolas similares.</b> Média do grupo de comparação informado pelo Inep no próprio boletim. O Inse aparece no boletim apenas como nível (de I a VIII), sem valor numérico.</li>
+      <li>O boletim não traz resultado por turma nem por estudante.</li>
+    </ul>
+  </section>
+  <div id="tip" hidden></div>
+</div>
+
+<script src="dados.js"></script>
+<script>
+(function () {
+  'use strict';
+  var D = window.SAEB;
+  // Cortes do nível adequado (Todos Pela Educação) e início do nível 1 de cada escala
+  var CORTE = { '5EF': { LP: 200, MT: 225 }, '9EF': { LP: 275, MT: 300 }, '3EM': { LP: 300, MT: 350 } };
+  var BASE = { '5EF': 125, '9EF': 200, '3EM': 225 };
+  var ETAPA = { '5EF': '5º ano do Ensino Fundamental', '9EF': '9º ano do Ensino Fundamental', '3EM': 'Ensino Médio' };
+  var ETAPA_C = { '5EF': '5º ano', '9EF': '9º ano', '3EM': 'Ensino Médio' };
+  var COMP = { LP: 'Língua Portuguesa', MT: 'Matemática' };
+  var ANOS = [2021, 2023, 2025];
+
+  var rows = D.linhas.map(function (a) {
+    return { ano: a[0], cod: a[1], etapa: a[2], comp: a[3], media: a[4], adeq: a[5], front: a[6], nFront: a[7], mat: a[8], pres: a[9], part: a[10], inse: a[11], simil: a[12], dMedia: a[13], dAdeq: a[14], niveis: a[15] };
+  });
+  var nome = {};
+  D.escolas.forEach(function (e) { nome[e[0]] = e[1]; });
+  var state = { etapa: '5EF', comp: 'LP', ano: 2025, sort: 'adeq', dir: -1, escola: null, view: 'geral', psort: 'nFront', pdir: -1, share: 50 };
+
+  // ---------- utilidades ----------
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function f1(x) { return x == null ? '–' : x.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+  function f0(x) { return x == null ? '–' : Math.round(x).toLocaleString('pt-BR'); }
+  function pct(x) { return x == null ? '–' : f1(x) + '%'; }
+  function delta(x, unid, casas) {
+    if (x == null) return '<span class="muted">–</span>';
+    var v = Math.abs(x).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+    if (Math.abs(x) < 0.05) return '<span class="delta muted">= 0' + unid + '</span>';
+    return x > 0 ? '<span class="delta up">▲ +' + v + unid + '</span>' : '<span class="delta down">▼ −' + v + unid + '</span>';
+  }
+  function sel(etapa, comp, ano) { return rows.filter(function (r) { return r.etapa === etapa && r.comp === comp && r.ano === ano; }); }
+  function agrega(rs) {
+    var w = 0, a = 0, f = 0, n = 0, m = 0, mat = 0;
+    rs.forEach(function (r) { w += r.pres; a += r.adeq * r.pres; f += r.front * r.pres; n += r.nFront; m += r.media * r.pres; mat += r.mat; });
+    if (!w) return null;
+    return { escolas: rs.length, adeq: a / w, front: f / w, abaixo: 100 - a / w - f / w, nFront: n, media: m / w, pres: w, mat: mat, part: 100 * w / mat };
+  }
+  function faixa(etapa, k, total) {
+    var b = BASE[etapa];
+    if (k === 0) return 'menos de ' + b + ' pontos';
+    if (k === total - 1) return (b + 25 * (k - 1)) + ' pontos ou mais';
+    return 'de ' + (b + 25 * (k - 1)) + ' a menos de ' + (b + 25 * k) + ' pontos';
+  }
+  function kCorte(etapa, comp) { return (CORTE[etapa][comp] - BASE[etapa]) / 25 + 1; } // primeiro nível adequado
+
+  // ---------- dica flutuante ----------
+  var tip = $('tip'), wrap = $('wrap');
+  function showTip(html, ev) {
+    tip.innerHTML = html; tip.hidden = false;
+    var wr = wrap.getBoundingClientRect();
+    var x = ev.clientX - wr.left + 12, y = ev.clientY - wr.top + 14;
+    var tw = tip.offsetWidth, th = tip.offsetHeight;
+    if (x + tw > wr.width - 8) x = Math.max(8, ev.clientX - wr.left - tw - 12);
+    if (ev.clientY + th + 20 > window.innerHeight) y = ev.clientY - wr.top - th - 12;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hideTip() { tip.hidden = true; }
+  function bindTips(root) {
+    root.querySelectorAll('[data-tip]').forEach(function (el) {
+      el.addEventListener('pointerenter', function (ev) { showTip(el.getAttribute('data-tip'), ev); });
+      el.addEventListener('pointermove', function (ev) { showTip(el.getAttribute('data-tip'), ev); });
+      el.addEventListener('pointerleave', hideTip);
+      el.addEventListener('click', function (ev) { showTip(el.getAttribute('data-tip'), ev); ev.stopPropagation(); });
+    });
+  }
+  document.addEventListener('click', hideTip);
+
+  // ---------- barra empilhada: abaixo | fronteira | adequado ----------
+  function stack(o, rotulo, thin) {
+    var seg = [['abaixo', o.abaixo, 'Abaixo da fronteira'], ['front', o.front, 'Zona de fronteira'], ['adeq', o.adeq, 'Adequado ou acima']];
+    var t = '<b>' + esc(rotulo) + '</b>';
+    seg.forEach(function (s) { t += '<br>' + s[2] + ': ' + pct(s[1]); });
+    if (o.nFront != null) t += '<br>Alunos na fronteira (estimativa): ' + f0(o.nFront);
+    var h = '<div class="stack' + (thin ? ' thin' : '') + '" role="img" aria-label="' + esc(rotulo + ': abaixo da fronteira ' + pct(o.abaixo) + ', zona de fronteira ' + pct(o.front) + ', adequado ' + pct(o.adeq)) + '" data-tip="' + esc(t) + '">';
+    seg.forEach(function (s) {
+      if (s[1] <= 0) return;
+      h += '<span class="k-' + s[0] + '" style="flex:' + s[1] + ' 0 0">' + (!thin && s[1] >= 14 ? f0(s[1]) + '%' : '') + '</span>';
+    });
+    return h + '</div>';
+  }
+
+  // ---------- VISÃO GERAL ----------
+  function anoAnterior(ano) { var i = ANOS.indexOf(ano); return i > 0 ? ANOS[i - 1] : null; }
+
+  function renderGeral() {
+    var rs = sel(state.etapa, state.comp, state.ano), ag = agrega(rs);
+    var ant = anoAnterior(state.ano), agAnt = ant ? agrega(sel(state.etapa, state.comp, ant)) : null;
+    var corte = CORTE[state.etapa][state.comp];
+    document.querySelectorAll('#seg-etapa button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === state.etapa); });
+    document.querySelectorAll('#seg-comp button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === state.comp); });
+    $('sel-ano').value = state.ano;
+
+    if (!ag) {
+      $('g-frase').textContent = 'Nenhuma escola da URE teve resultado divulgado nesta etapa em ' + state.ano + '.';
+      $('g-tiles').innerHTML = ''; 
+    } else {
+      $('g-frase').innerHTML = 'Em ' + state.ano + ', <b>' + pct(ag.adeq) + '</b> dos estudantes de ' + ETAPA_C[state.etapa] + ' avaliados em ' + COMP[state.comp] +
+        ' alcançaram ' + corte + ' pontos ou mais, e <b>' + pct(ag.front) + '</b> ficaram na zona de fronteira, entre ' + (corte - 25) + ' e ' + corte + ' pontos, o que corresponde a cerca de <b>' + f0(ag.nFront) + '</b> estudantes.';
+      var dA = agAnt ? ag.adeq - agAnt.adeq : null, dM = agAnt ? ag.media - agAnt.media : null;
+      var cmp = ant ? ' ante ' + ant : '';
+      $('g-tiles').innerHTML =
+        tile('Escolas com resultado', f0(ag.escolas), 'de 90 no cadastro da URE') +
+        tile('Adequado ou acima', pct(ag.adeq), dA == null ? 'primeira edição do painel' : delta(dA, ' p.p.', 1) + cmp) +
+        tile('Zona de fronteira', pct(ag.front), 'cerca de ' + f0(ag.nFront) + ' estudantes') +
+        tile('Proficiência média', f1(ag.media), dM == null ? 'primeira edição do painel' : delta(dM, ' pts', 1) + cmp) +
+        tile('Participação', pct(ag.part), f0(ag.pres) + ' presentes de ' + f0(ag.mat));
+    }
+
+    var h = '', cont = [];
+    ANOS.forEach(function (a) {
+      var x = agrega(sel(state.etapa, state.comp, a));
+      h += '<div class="stackrow"><span class="yr num">' + a + '</span>' + (x ? stack(x, 'URE, ' + a) : '<span class="nodata">sem escolas com resultado</span>') + '</div>';
+      if (x) cont.push(a + ': ' + x.escolas);
+    });
+    $('g-stack').innerHTML = h;
+    $('g-stack-nota').textContent = 'Escolas com resultado em cada edição: ' + cont.join(', ') + '. O conjunto de escolas muda entre edições, o que limita a comparação direta.';
+    bindTips($('g-stack'));
+
+    renderStrip(rs, ag);
+    renderTabela(rs);
+  }
+  function tile(lab, val, sub) { return '<div class="tile"><span class="lab">' + lab + '</span><span class="val num">' + val + '</span><span class="sub">' + sub + '</span></div>'; }
+
+  function renderStrip(rs, ag) {
+    var box = $('g-strip');
+    if (!rs.length) { box.innerHTML = '<p class="nodata">Sem escolas com resultado nesta seleção.</p>'; return; }
+    var niveis = ['IV', 'V', 'VI', 'III', 'VII', 'II', 'VIII', 'I'].filter(function (n) { return rs.some(function (r) { return r.inse === n; }); })
+      .sort(function (a, b) { return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].indexOf(a) - ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].indexOf(b); });
+    var W = Math.max(300, box.clientWidth), ml = 58, mr = 14, mt = 22, rh = 54, mb = 30;
+    var H = mt + rh * niveis.length + mb, pw = W - ml - mr;
+    var X = function (v) { return ml + pw * v / 100; };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Percentual de estudantes no nível adequado em cada escola, agrupado pelo nível socioeconômico da escola">';
+    [0, 25, 50, 75, 100].forEach(function (t) {
+      s += '<line x1="' + X(t) + '" x2="' + X(t) + '" y1="' + mt + '" y2="' + (H - mb) + '" stroke="var(--line)"/>' +
+        '<text x="' + X(t) + '" y="' + (H - mb + 16) + '" text-anchor="' + (t === 0 ? 'start' : t === 100 ? 'end' : 'middle') + '">' + t + '%</text>';
+    });
+    niveis.forEach(function (n, i) {
+      var cy = mt + rh * i + rh / 2;
+      var qt = rs.filter(function (r) { return r.inse === n; }).length;
+      s += '<text x="0" y="' + (cy - 2) + '" class="v">Nível ' + n + '</text><text x="0" y="' + (cy + 13) + '">' + qt + (qt === 1 ? ' escola' : ' escolas') + '</text>';
+      s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + (cy + rh / 2 - 1) + '" y2="' + (cy + rh / 2 - 1) + '" stroke="var(--line)"/>';
+    });
+    if (ag) {
+      var lx = X(ag.adeq);
+      s += '<line x1="' + lx + '" x2="' + lx + '" y1="' + (mt - 6) + '" y2="' + (H - mb) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
+        '<text x="' + lx + '" y="' + (mt - 10) + '" text-anchor="' + (ag.adeq > 78 ? 'end' : ag.adeq < 22 ? 'start' : 'middle') + '">URE ' + pct(ag.adeq) + '</text>';
+    }
+    rs.forEach(function (r) {
+      var i = niveis.indexOf(r.inse), cy = mt + rh * i + rh / 2;
+      var j = ((r.cod * 7919) % 31) / 30 - 0.5; // espalhamento vertical fixo por escola
+      var t = '<b>' + esc(nome[r.cod]) + '</b><br>Adequado: ' + pct(r.adeq) + '<br>Zona de fronteira: ' + pct(r.front) + '<br>Média: ' + f1(r.media) + '<br>Inse: nível ' + r.inse;
+      s += '<a href="#escola-' + r.cod + '" aria-label="' + esc(nome[r.cod] + ', ' + pct(r.adeq) + ' adequado') + '"><circle class="hit" cx="' + X(r.adeq).toFixed(1) + '" cy="' + (cy + j * (rh - 22)).toFixed(1) + '" r="5" fill="var(--c-adeq)" stroke="var(--surface)" stroke-width="2" data-tip="' + esc(t) + '"/></a>';
+    });
+    box.innerHTML = s + '</svg>';
+    bindTips(box);
+  }
+
+  var COLS = [
+    ['nome', 'Escola', function (r) { return nome[r.cod]; }],
+    ['adeq', 'Adequado', function (r) { return r.adeq; }],
+    ['dAdeq', 'Variação (p.p.)', function (r) { return r.dAdeq; }],
+    ['front', 'Fronteira', function (r) { return r.front; }],
+    ['nFront', 'Alunos na fronteira (est.)', function (r) { return r.nFront; }],
+    ['dist', 'Distribuição', null],
+    ['media', 'Média', function (r) { return r.media; }],
+    ['dMedia', 'Variação (pts)', function (r) { return r.dMedia; }],
+    ['dSim', 'Diferença para similares', function (r) { return r.simil == null ? null : r.media - r.simil; }],
+    ['part', 'Participação', function (r) { return r.part; }],
+    ['inse', 'Inse', function (r) { return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].indexOf(r.inse); }]
+  ];
+  function renderTabela(rs) {
+    var t = $('g-table');
+    $('g-tab-titulo').textContent = 'Escolas com resultado em ' + state.ano + ': ' + ETAPA_C[state.etapa] + ', ' + COMP[state.comp] + ' (' + rs.length + ')';
+    t.tHead.innerHTML = '<tr>' + COLS.map(function (c) {
+      if (!c[2]) return '<th class="l">' + c[1] + '</th>';
+      var srt = state.sort === c[0] ? ' aria-sort="' + (state.dir > 0 ? 'ascending' : 'descending') + '"' : '';
+      return '<th><button type="button" data-sort="' + c[0] + '"' + srt + '>' + c[1] + '</button></th>';
+    }).join('') + '</tr>';
+    var get = COLS.filter(function (c) { return c[0] === state.sort; })[0][2];
+    var ord = rs.slice().sort(function (a, b) {
+      var x = get(a), y = get(b);
+      if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+      return (typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y) * state.dir;
+    });
+    t.tBodies[0].innerHTML = ord.map(function (r) {
+      var o = { abaixo: 100 - r.adeq - r.front, front: r.front, adeq: r.adeq, nFront: r.nFront };
+      return '<tr><td><a href="#escola-' + r.cod + '">' + esc(nome[r.cod]) + '</a></td>' +
+        '<td class="num">' + pct(r.adeq) + '</td><td class="num">' + delta(r.dAdeq, '', 1) + '</td>' +
+        '<td class="num">' + pct(r.front) + '</td><td class="num">' + f0(r.nFront) + '</td>' +
+        '<td class="l">' + stack(o, nome[r.cod], true) + '</td>' +
+        '<td class="num">' + f1(r.media) + '</td><td class="num">' + delta(r.dMedia, '', 1) + '</td>' +
+        '<td class="num">' + delta(r.simil == null ? null : r.media - r.simil, '', 1) + '</td>' +
+        '<td class="num">' + pct(r.part) + '</td><td>' + r.inse + '</td></tr>';
+    }).join('') || '<tr><td colspan="11" class="muted">Nenhuma escola com resultado nesta seleção.</td></tr>';
+    t.tHead.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.dataset.sort;
+        if (state.sort === k) state.dir = -state.dir; else { state.sort = k; state.dir = k === 'nome' ? 1 : -1; }
+        renderTabela(sel(state.etapa, state.comp, state.ano));
+      });
+    });
+    bindTips(t);
+  }
+
+  // ---------- PRIORIDADES ----------
+  function baseCritica(r) { // percentual mais de 50 pontos abaixo do corte
+    var kc = kCorte(r.etapa, r.comp), t = 0;
+    for (var k = 0; k < kc - 2; k++) t += r.niveis[k] || 0;
+    return t;
+  }
+  var PCOLS = [
+    ['nome', 'Escola', function (r) { return nome[r.cod]; }],
+    ['nFront', 'Alunos na fronteira (est.)', function (r) { return r.nFront; }],
+    ['adeq', 'Adequado', function (r) { return r.adeq; }],
+    ['sim', 'Adequado simulado', function (r) { return r.adeq + r.front * state.share / 100; }],
+    ['ganho', 'Ganho (p.p.)', function (r) { return r.front * state.share / 100; }],
+    ['barra', 'Adequado e ganho', null],
+    ['base', 'Base crítica', function (r) { return baseCritica(r); }],
+    ['nBase', 'Alunos na base crítica (est.)', function (r) { return baseCritica(r) * r.pres / 100; }],
+    ['part', 'Participação', function (r) { return r.part; }]
+  ];
+  function renderPrio() {
+    var rs = sel(state.etapa, state.comp, state.ano), ag = agrega(rs), sh = state.share / 100;
+    document.querySelectorAll('#seg-etapa button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === state.etapa); });
+    document.querySelectorAll('#seg-comp button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === state.comp); });
+    $('sel-ano').value = state.ano; $('p-share').value = state.share; $('p-share-v').textContent = state.share + '%';
+    if (!ag) { $('p-frase').textContent = 'Nenhuma escola da URE teve resultado divulgado nesta etapa em ' + state.ano + '.'; }
+    else {
+      var wb = 0; rs.forEach(function (r) { wb += baseCritica(r) * r.pres / 100; });
+      $('p-frase').innerHTML = 'Em ' + state.ano + ', ' + ETAPA_C[state.etapa] + ', ' + COMP[state.comp] + ': se <b>' + state.share + '%</b> dos cerca de ' + f0(ag.nFront) + ' estudantes da zona de fronteira cruzassem o corte, a URE passaria de <b>' + pct(ag.adeq) + '</b> para <b>' + pct(ag.adeq + ag.front * sh) + '</b> de adequado. Na base crítica estão cerca de <b>' + f0(wb) + '</b> estudantes (' + pct(100 * wb / ag.pres) + ').';
+    }
+    renderQuad(rs, ag);
+    renderPTabela(rs);
+    var ant = anoAnterior(state.ano), el = $('p-perda');
+    if (!ant) { el.textContent = 'Não há edição anterior a ' + state.ano + ' neste painel para comparar.'; return; }
+    var tem = {}; rs.forEach(function (r) { tem[r.cod] = 1; });
+    var perd = sel(state.etapa, state.comp, ant).filter(function (r) { return !tem[r.cod]; });
+    el.innerHTML = perd.length ? 'Tiveram resultado em ' + ant + ' e não em ' + state.ano + ': ' + perd.map(function (r) { return '<a href="#escola-' + r.cod + '">' + esc(nome[r.cod]) + '</a>'; }).join(', ') + '. As causas possíveis são participação abaixo de 80%, menos de 10 estudantes presentes ou o fim da oferta da etapa na escola. O boletim não informa qual delas ocorreu.'
+      : 'Todas as escolas com resultado em ' + ant + ' nesta etapa também têm resultado em ' + state.ano + '.';
+  }
+  function renderQuad(rs, ag) {
+    var box = $('p-quad'), pts = rs.filter(function (r) { return r.dAdeq != null; });
+    if (!pts.length) { box.innerHTML = '<p class="nodata">Sem escolas com variação calculável nesta seleção.</p>'; $('p-quad-cont').innerHTML = ''; return; }
+    var W = Math.max(300, box.clientWidth), H = Math.min(420, Math.max(300, W * 0.5)), ml = 40, mr = 16, mt = 26, mb = 40, pw = W - ml - mr, ph = H - mt - mb;
+    var ys = pts.map(function (r) { return r.dAdeq; }), lim = Math.max(10, Math.ceil(Math.max.apply(null, ys.map(Math.abs)) / 10) * 10);
+    var xs = pts.map(function (r) { return r.adeq; }), x0 = Math.max(0, Math.floor(Math.min.apply(null, xs) / 10) * 10 - 10), x1 = Math.min(100, Math.ceil(Math.max.apply(null, xs) / 10) * 10 + 10);
+    if (ag.adeq < x0) x0 = Math.floor(ag.adeq / 10) * 10; if (ag.adeq > x1) x1 = Math.ceil(ag.adeq / 10) * 10;
+    var X = function (v) { return ml + pw * (v - x0) / (x1 - x0); }, Y = function (v) { return mt + ph * (lim - v) / (2 * lim); };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Percentual adequado de cada escola contra a variação desde a edição anterior">';
+    for (var t = x0; t <= x1; t += 10) s += '<line x1="' + X(t) + '" x2="' + X(t) + '" y1="' + mt + '" y2="' + (mt + ph) + '" stroke="var(--line)"/><text x="' + X(t) + '" y="' + (mt + ph + 15) + '" text-anchor="middle">' + t + '%</text>';
+    [-lim, -lim / 2, 0, lim / 2, lim].forEach(function (t) { s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(t) + '" y2="' + Y(t) + '" stroke="var(--line)"/><text x="' + (ml - 6) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + (t > 0 ? '+' : t < 0 ? '−' : '') + Math.abs(t) + '</text>'; });
+    s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
+      '<line x1="' + X(ag.adeq) + '" x2="' + X(ag.adeq) + '" y1="' + (mt - 6) + '" y2="' + (mt + ph) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
+      '<text x="' + X(ag.adeq) + '" y="' + (mt - 10) + '" text-anchor="middle">URE ' + pct(ag.adeq) + '</text>' +
+      '<text x="' + (ml + pw / 2) + '" y="' + (H - 4) + '" text-anchor="middle">Percentual adequado em ' + state.ano + '</text>' +
+      '<text x="' + ml + '" y="' + (mt - 10) + '" text-anchor="end">p.p.</text>';
+    var q = [0, 0, 0, 0];
+    pts.forEach(function (r) {
+      var alto = r.adeq >= ag.adeq, sobe = r.dAdeq >= 0; q[(alto ? 0 : 2) + (sobe ? 0 : 1)]++;
+      var t = '<b>' + esc(nome[r.cod]) + '</b><br>Adequado: ' + pct(r.adeq) + '<br>Variação: ' + (r.dAdeq > 0 ? '+' : r.dAdeq < 0 ? '−' : '') + f1(Math.abs(r.dAdeq)) + ' p.p.<br>Zona de fronteira: ' + pct(r.front) + ' (cerca de ' + f0(r.nFront) + ')';
+      s += '<a href="#escola-' + r.cod + '" aria-label="' + esc(nome[r.cod]) + '"><circle class="hit" cx="' + X(r.adeq).toFixed(1) + '" cy="' + Y(r.dAdeq).toFixed(1) + '" r="5" fill="var(--c-adeq)" stroke="var(--surface)" stroke-width="2" data-tip="' + esc(t) + '"/></a>';
+    });
+    box.innerHTML = s + '</svg>';
+    $('p-quad-cont').innerHTML = '<span>Acima da URE e subindo: <b>' + q[0] + '</b></span><span>Acima da URE e caindo: <b>' + q[1] + '</b></span><span>Abaixo da URE e subindo: <b>' + q[2] + '</b></span><span>Abaixo da URE e caindo: <b>' + q[3] + '</b></span>' + (rs.length > pts.length ? '<span>Sem edição anterior para comparar: <b>' + (rs.length - pts.length) + '</b></span>' : '');
+    bindTips(box);
+  }
+  function renderPTabela(rs) {
+    var t = $('p-table');
+    $('p-tab-titulo').textContent = 'Fila de prioridade em ' + state.ano + ': ' + ETAPA_C[state.etapa] + ', ' + COMP[state.comp] + ' (' + rs.length + ' escolas)';
+    t.tHead.innerHTML = '<tr>' + PCOLS.map(function (c) {
+      if (!c[2]) return '<th class="l">' + c[1] + '</th>';
+      var srt = state.psort === c[0] ? ' aria-sort="' + (state.pdir > 0 ? 'ascending' : 'descending') + '"' : '';
+      return '<th><button type="button" data-sort="' + c[0] + '"' + srt + '>' + c[1] + '</button></th>';
+    }).join('') + '</tr>';
+    var get = PCOLS.filter(function (c) { return c[0] === state.psort; })[0][2];
+    var ord = rs.slice().sort(function (a, b) { var x = get(a), y = get(b); return (typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y) * state.pdir; });
+    t.tBodies[0].innerHTML = ord.map(function (r) {
+      var g = r.front * state.share / 100, b = baseCritica(r);
+      var tp = '<b>' + esc(nome[r.cod]) + '</b><br>Adequado: ' + pct(r.adeq) + '<br>Ganho simulado: +' + f1(g) + ' p.p.<br>Adequado simulado: ' + pct(r.adeq + g);
+      return '<tr><td><a href="#escola-' + r.cod + '">' + esc(nome[r.cod]) + '</a></td>' +
+        '<td class="num">' + f0(r.nFront) + '</td><td class="num">' + pct(r.adeq) + '</td><td class="num">' + pct(r.adeq + g) + '</td><td class="num">+' + f1(g) + '</td>' +
+        '<td class="l"><div class="gain" data-tip="' + esc(tp) + '"><span class="k-adeq" style="width:' + r.adeq + '%"></span><span class="k-front" style="width:' + g + '%"></span></div></td>' +
+        '<td class="num">' + pct(b) + '</td><td class="num">' + f0(b * r.pres / 100) + '</td>' +
+        '<td class="num">' + (r.part < 85 ? '<span class="alerta">⚠ ' + pct(r.part) + '</span>' : pct(r.part)) + '</td></tr>';
+    }).join('') || '<tr><td colspan="9" class="muted">Nenhuma escola com resultado nesta seleção.</td></tr>';
+    t.tHead.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.dataset.sort;
+        if (state.psort === k) state.pdir = -state.pdir; else { state.psort = k; state.pdir = k === 'nome' ? 1 : -1; }
+        renderPTabela(sel(state.etapa, state.comp, state.ano));
+      });
+    });
+    bindTips(t);
+  }
+
+  // ---------- ESCOLA ----------
+  function fillEscolas(filtro) {
+    var s = $('sel-escola'), q = (filtro || '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    var lista = D.escolas.filter(function (e) { return !q || e[1].indexOf(q) >= 0 || String(e[0]).indexOf(q) >= 0; });
+    s.innerHTML = lista.map(function (e) { return '<option value="' + e[0] + '">' + esc(e[1]) + ' (' + e[0] + ')</option>'; }).join('') || '<option value="">Nenhuma escola encontrada</option>';
+    return lista;
+  }
+
+  function niveisChart(r) {
+    var n = r.niveis.length, kc = kCorte(r.etapa, r.comp);
+    var W = 440, ml = 6, mr = 6, mt = 30, mb = 34, H = 210, pw = W - ml - mr, ph = H - mt - mb;
+    var bw = pw / n, max = Math.max.apply(null, r.niveis.map(function (v) { return v || 0; }));
+    var top = Math.max(10, Math.ceil(max / 10) * 10), Y = function (v) { return mt + ph * (1 - v / top); };
+    var iMax = r.niveis.indexOf(max);
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Distribuição percentual dos estudantes por nível de proficiência, ' + COMP[r.comp] + ', ' + r.ano + '">';
+    [0, top / 2, top].forEach(function (t) { s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(t) + '" y2="' + Y(t) + '" stroke="' + (t === 0 ? 'var(--axis)' : 'var(--line)') + '"/>' + (t ? '<text x="' + ml + '" y="' + (Y(t) - 3) + '">' + t + '%</text>' : ''); });
+    r.niveis.forEach(function (v, k) {
+      v = v || 0;
+      var cls = k >= kc ? 'adeq' : k === kc - 1 ? 'front' : 'abaixo';
+      var w = Math.min(24, bw - 4), x = ml + bw * k + (bw - w) / 2, y = Y(v), h = Y(0) - y;
+      var grp = k >= kc ? 'Adequado ou acima' : k === kc - 1 ? 'Zona de fronteira' : 'Abaixo da fronteira';
+      var t = '<b>Nível ' + k + '</b>, ' + faixa(r.etapa, k, n) + '<br>' + pct(v) + ' dos estudantes (cerca de ' + f0(v * r.pres / 100) + ')<br>' + grp;
+      if (h > 0.5) { var rr = Math.min(4, h); s += '<path d="M' + x + ' ' + Y(0) + 'V' + (y + rr) + 'q0 -' + rr + ' ' + rr + ' -' + rr + 'h' + (w - 2 * rr) + 'q' + rr + ' 0 ' + rr + ' ' + rr + 'V' + Y(0) + 'z" fill="var(--c-' + cls + ')"/>'; }
+      if (k === kc - 1 || k === iMax) s += '<text class="v" x="' + (x + w / 2) + '" y="' + (y - 5) + '" text-anchor="middle">' + f1(v) + '%</text>';
+      s += '<text x="' + (x + w / 2) + '" y="' + (H - mb + 15) + '" text-anchor="middle">' + k + '</text>';
+      s += '<rect class="hit" x="' + (ml + bw * k) + '" y="' + mt + '" width="' + bw + '" height="' + (ph + 18) + '" fill="transparent" data-tip="' + esc(t) + '"/>';
+    });
+    var cx = ml + bw * kc;
+    s += '<line x1="' + cx + '" x2="' + cx + '" y1="' + (mt - 14) + '" y2="' + Y(0) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
+      '<text x="' + (cx + 5) + '" y="' + (mt - 6) + '">corte: ' + CORTE[r.etapa][r.comp] + ' pontos</text>' +
+      '<text x="' + (W / 2) + '" y="' + (H - 3) + '" text-anchor="middle">Nível de proficiência na escala Saeb</text>';
+    return s + '</svg>';
+  }
+
+  function cardComp(cod, etapa, comp) {
+    var rs = ANOS.map(function (a) { return rows.filter(function (r) { return r.cod === cod && r.etapa === etapa && r.comp === comp && r.ano === a; })[0] || null; });
+    var ult = rs.filter(Boolean).pop();
+    var h = '<section class="card"><h3>' + COMP[comp] + '</h3>';
+    var dS = ult.simil == null ? null : ult.media - ult.simil;
+    h += '<p class="small muted">Edição mais recente com resultado: ' + ult.ano + '</p><div class="minis">' +
+      mini('Adequado ou acima', pct(ult.adeq), delta(ult.dAdeq, ' p.p.', 1)) +
+      mini('Zona de fronteira', pct(ult.front), 'cerca de ' + f0(ult.nFront) + ' estudantes') +
+      mini('Proficiência média', f1(ult.media), delta(ult.dMedia, ' pts', 1)) +
+      mini('Escolas similares', f1(ult.simil), dS == null ? '' : delta(dS, ' pts', 1) + ' em relação a elas') + '</div>';
+    h += '<div class="legend"><span><i class="k-abaixo"></i>Abaixo da fronteira</span><span><i class="k-front"></i>Zona de fronteira</span><span><i class="k-adeq"></i>Adequado ou acima</span></div>';
+    h += '<div style="display:flex;flex-direction:column;gap:8px">';
+    rs.forEach(function (r, i) {
+      h += '<div class="stackrow"><span class="yr num">' + ANOS[i] + '</span>' + (r ? stack({ abaixo: 100 - r.adeq - r.front, front: r.front, adeq: r.adeq, nFront: r.nFront }, nome[cod] + ', ' + r.ano) : '<span class="nodata">sem resultado divulgado</span>') + '</div>';
+    });
+    h += '</div><h3 style="margin-top:4px">Estudantes por nível em ' + ult.ano + '</h3><div class="chart">' + niveisChart(ult) + '</div>';
+    h += '<details><summary>Ver tabela dos níveis por edição</summary><div class="tablewrap"><table><thead><tr><th>Nível</th><th class="l">Faixa</th>' +
+      rs.map(function (r, i) { return r ? '<th>' + ANOS[i] + '</th>' : ''; }).join('') + '</tr></thead><tbody>';
+    for (var k = 0; k < ult.niveis.length; k++) {
+      h += '<tr><td style="min-width:0">' + k + (k === kCorte(etapa, comp) - 1 ? ' (fronteira)' : '') + '</td><td class="l">' + faixa(etapa, k, ult.niveis.length) + '</td>' +
+        rs.map(function (r) { return r ? '<td class="num">' + pct(r.niveis[k] == null ? 0 : r.niveis[k]) + '</td>' : ''; }).join('') + '</tr>';
+    }
+    return h + '</tbody></table></div></details></section>';
+  }
+  function mini(lab, val, sub) { return '<div class="mini"><div class="lab">' + lab + '</div><div class="val num">' + val + '</div><div class="sub">' + sub + '</div></div>'; }
+
+  function renderEscola() {
+    var cod = state.escola, box = $('e-corpo');
+    if (!cod || !nome[cod]) { box.innerHTML = '<p class="muted">Escolha uma escola na lista acima.</p>'; return; }
+    $('sel-escola').value = cod;
+    var meus = rows.filter(function (r) { return r.cod === cod; });
+    var h = '<div><h2>' + esc(nome[cod]) + '</h2><p class="muted small">Código Inep ' + cod + '</p></div>';
+    if (!meus.length) {
+      h += '<section class="card"><p>Esta unidade consta no cadastro da URE, mas não tem resultado no Saeb em 2021, 2023 ou 2025. O Boletim da Escola do Inep não retorna dados para o código ' + cod + '.</p></section>';
+      box.innerHTML = h; return;
+    }
+    ['5EF', '9EF', '3EM'].forEach(function (et) {
+      var re = meus.filter(function (r) { return r.etapa === et; });
+      if (!re.length) return;
+      h += '<h2 style="margin-top:8px">' + ETAPA[et] + '</h2><div class="grid2">' + cardComp(cod, et, 'LP') + cardComp(cod, et, 'MT') + '</div>';
+      h += '<section class="card"><h3>Participação e contexto por edição</h3><div class="tablewrap"><table><thead><tr><th style="min-width:0">Edição</th><th>Matriculados</th><th>Presentes</th><th>Participação</th><th>Inse</th><th>Média LP</th><th>Similares LP</th><th>Média MT</th><th>Similares MT</th></tr></thead><tbody>';
+      ANOS.forEach(function (a) {
+        var lp = re.filter(function (r) { return r.ano === a && r.comp === 'LP'; })[0], mt = re.filter(function (r) { return r.ano === a && r.comp === 'MT'; })[0], x = lp || mt;
+        h += x ? '<tr><td style="min-width:0">' + a + '</td><td class="num">' + f0(x.mat) + '</td><td class="num">' + f0(x.pres) + '</td><td class="num">' + pct(x.part) + '</td><td>Nível ' + x.inse + '</td><td class="num">' + f1(lp && lp.media) + '</td><td class="num">' + f1(lp && lp.simil) + '</td><td class="num">' + f1(mt && mt.media) + '</td><td class="num">' + f1(mt && mt.simil) + '</td></tr>'
+          : '<tr><td style="min-width:0">' + a + '</td><td colspan="8" class="l muted">sem resultado divulgado nesta etapa</td></tr>';
+      });
+      h += '</tbody></table></div></section>';
+    });
+    box.innerHTML = h;
+    bindTips(box);
+  }
+
+  // ---------- rotas ----------
+  function rota() {
+    var hsh = location.hash.replace('#', ''), m = /^escola-(\d+)$/.exec(hsh);
+    var naEscola = !!m || hsh === 'escola';
+    if (m) state.escola = +m[1];
+    if (naEscola && !state.escola) state.escola = D.escolas[0][0];
+    state.view = naEscola ? 'escola' : hsh === 'prioridades' ? 'prio' : 'geral';
+    [['geral', 'view-geral', 'tab-geral'], ['prio', 'view-prio', 'tab-prio'], ['escola', 'view-escola', 'tab-escola']].forEach(function (v) {
+      $(v[1]).hidden = state.view !== v[0];
+      if (state.view === v[0]) $(v[2]).setAttribute('aria-current', 'page'); else $(v[2]).removeAttribute('aria-current');
+    });
+    $('filtros').hidden = naEscola;
+    $('tab-escola').setAttribute('href', state.escola ? '#escola-' + state.escola : '#escola');
+    hideTip();
+    if (naEscola) { if (!$('sel-escola').querySelector('option[value="' + state.escola + '"]')) { $('busca').value = ''; fillEscolas(''); } renderEscola(); window.scrollTo(0, 0); }
+    else redesenha();
+  }
+  function redesenha() { if (state.view === 'prio') renderPrio(); else if (state.view === 'geral') renderGeral(); }
+
+  document.querySelectorAll('#seg-etapa button').forEach(function (b) { b.addEventListener('click', function () { state.etapa = b.dataset.v; redesenha(); }); });
+  document.querySelectorAll('#seg-comp button').forEach(function (b) { b.addEventListener('click', function () { state.comp = b.dataset.v; redesenha(); }); });
+  $('sel-ano').addEventListener('change', function () { state.ano = +this.value; redesenha(); });
+  $('p-share').addEventListener('input', function () { state.share = +this.value; renderPrio(); });
+  $('sel-escola').addEventListener('change', function () { if (this.value) location.hash = 'escola-' + this.value; });
+  $('busca').addEventListener('input', function () {
+    var l = fillEscolas(this.value);
+    if (l.length === 1) location.hash = 'escola-' + l[0][0];
+    else if (l.some(function (e) { return e[0] === state.escola; })) $('sel-escola').value = state.escola;
+    else $('sel-escola').selectedIndex = -1;
+  });
+  window.addEventListener('hashchange', rota);
+  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { redesenha(); }, 150); });
+  fillEscolas('');
+  rota();
+})();
+</script>
+</body>
+</html>
