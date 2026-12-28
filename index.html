@@ -118,7 +118,14 @@ tbody tr:hover { background: var(--wash); }
 td a { text-decoration: none; font-weight: 500; }
 td a:hover { text-decoration: underline; }
 details summary { cursor: pointer; color: var(--accent); font-size: 13.5px; }
-details[open] summary { margin-bottom: 8px; }
+details[open] > summary { margin-bottom: 8px; }
+.hab { display: block; }
+.hab .nivel { border-top: 1px solid var(--line); padding: 8px 0; font-size: 13.5px; }
+.hab .nivel summary { color: var(--ink); }
+.hab .nivel ul { margin: 4px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 3px; }
+.hab .nivel p { margin: 4px 0; }
+.hab .eixo { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; color: var(--ink-2); margin-top: 8px !important; }
+.pill { display: inline-block; color: #fff; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 9px; vertical-align: 1px; }
 .notes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 .notes { max-width: 78ch; }
 [hidden] { display: none !important; }
@@ -222,6 +229,7 @@ details[open] summary { margin-bottom: 8px; }
       <li><b>URE.</b> Os percentuais da regional são médias das escolas ponderadas pelo número de estudantes presentes. Não incluem escolas sem resultado divulgado.</li>
       <li><b>Escola sem resultado.</b> Pela Portaria Inep nº 435/2025, art. 22, a escola só tem resultado divulgado com pelo menos 10 estudantes presentes e 80% de participação. Em 2021, poucas escolas tiveram resultado no 9º ano e no Ensino Médio.</li>
       <li><b>Escolas similares.</b> Média do grupo de comparação informado pelo Inep no próprio boletim. O Inse aparece no boletim apenas como nível (de I a VIII), sem valor numérico.</li>
+      <li><b>Habilidades por nível.</b> Na página de cada escola, a descrição do que os estudantes de cada nível provavelmente sabem fazer é o texto do Inep para a escala de proficiência do Saeb. Ela descreve o nível, não os estudantes da escola individualmente.</li>
       <li>O boletim não traz resultado por turma nem por estudante.</li>
     </ul>
   </section>
@@ -581,7 +589,28 @@ details[open] summary { margin-bottom: 8px; }
       h += '<tr><td style="min-width:0">' + k + (k === kCorte(etapa, comp) - 1 ? ' (fronteira)' : '') + '</td><td class="l">' + faixa(etapa, k, ult.niveis.length) + '</td>' +
         rs.map(function (r) { return r ? '<td class="num">' + pct(r.niveis[k] == null ? 0 : r.niveis[k]) + '</td>' : ''; }).join('') + '</tr>';
     }
-    return h + '</tbody></table></div></details></section>';
+    h += '</tbody></table></div></details>';
+    return h + habilidades(ult) + '</section>';
+  }
+  // Descrição oficial do que os estudantes de cada nível provavelmente sabem fazer (texto do Inep)
+  function habilidades(r) {
+    var d = (D.descricoes[r.etapa] || {})[r.comp];
+    if (!d) return '';
+    var kc = kCorte(r.etapa, r.comp), n = r.niveis.length;
+    var h = '<details class="hab"><summary>Ver as habilidades de cada nível, segundo o Inep</summary>' +
+      '<p class="small muted">Texto da escala de proficiência do Saeb, como aparece no Boletim da Escola de 2025. Os níveis são cumulativos: cada um supõe as habilidades dos anteriores. Os dois níveis abertos abaixo são o da zona de fronteira e o primeiro adequado, que reúne o que falta consolidar para cruzar o corte.</p>';
+    for (var k = 0; k < n && k < d.length; k++) {
+      var marca = k === kc - 1 ? '<span class="pill k-front">zona de fronteira</span>' : k === kc ? '<span class="pill k-adeq">primeiro nível adequado</span>' : '';
+      h += '<details class="nivel"' + (k === kc - 1 || k === kc ? ' open' : '') + '><summary><b>Nível ' + k + '</b>, ' + faixa(r.etapa, k, n) + ' ' + marca +
+        '<span class="muted"> · ' + pct(r.niveis[k] || 0) + ' dos estudantes em ' + r.ano + '</span></summary>';
+      var aberto = false;
+      d[k].forEach(function (b) {
+        if (b[0] === 'li') { if (!aberto) { h += '<ul>'; aberto = true; } h += '<li>' + esc(b[1]) + '</li>'; }
+        else { if (aberto) { h += '</ul>'; aberto = false; } h += b[1] === b[1].toUpperCase() ? '<p class="eixo">' + esc(b[1]) + '</p>' : '<p>' + esc(b[1]) + '</p>'; }
+      });
+      h += (aberto ? '</ul>' : '') + '</details>';
+    }
+    return h + '</details>';
   }
   function mini(lab, val, sub) { return '<div class="mini"><div class="lab">' + lab + '</div><div class="val num">' + val + '</div><div class="sub">' + sub + '</div></div>'; }
 
