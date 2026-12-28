@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
 <style>
 /* Plano: painel de consulta, utilitário. Coluna única de cartões brancos sobre plano cinza azulado;
-   azul = adequado, laranja = zona de fronteira, cinza = abaixo da fronteira (contexto). */
+   cinzas = Abaixo do Básico e Básico (contexto), laranja = zona de fronteira, azuis = Adequado e Avançado. */
 :root {
   --page: #f3f5f8;
   --surface: #ffffff;
@@ -18,9 +18,11 @@
   --line: #e3e6eb;
   --axis: #c0c5cd;
   --accent: #1b64be;
-  --c-adeq: #257de0;
+  --c-ab: #6b6b6b;
+  --c-bas: #a3a3a3;
   --c-front: #f47230;
-  --c-abaixo: #767676;
+  --c-adeq: #338ced;
+  --c-av: #1757ac;
   --good: #006c10;
   --bad: #b3261e;
   --wash: #eef2f7;
@@ -32,14 +34,14 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --page: #0c0d0f; --surface: #191919; --ink: #efefef; --ink-2: #a0a4ab; --line: #303236; --axis: #4a4d52;
-    --accent: #6aabf1; --c-adeq: #338ced; --c-front: #e76624; --c-abaixo: #8a8a8a;
+    --accent: #6aabf1; --c-ab: #8f8f8f; --c-bas: #5a5a5a; --c-front: #e76624; --c-adeq: #1b64be; --c-av: #519ced;
     --good: #53c556; --bad: #f08080; --wash: #222428; --shadow: 0 6px 24px rgba(0, 0, 0, .5);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --page: #0c0d0f; --surface: #191919; --ink: #efefef; --ink-2: #a0a4ab; --line: #303236; --axis: #4a4d52;
-  --accent: #6aabf1; --c-adeq: #338ced; --c-front: #e76624; --c-abaixo: #8a8a8a;
+  --accent: #6aabf1; --c-ab: #8f8f8f; --c-bas: #5a5a5a; --c-front: #e76624; --c-adeq: #1b64be; --c-av: #519ced;
   --good: #53c556; --bad: #f08080; --wash: #222428; --shadow: 0 6px 24px rgba(0, 0, 0, .5);
 }
 * { box-sizing: border-box; }
@@ -83,7 +85,8 @@ button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink-2); }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
-.k-abaixo { background: var(--c-abaixo); } .k-front { background: var(--c-front); } .k-adeq { background: var(--c-adeq); }
+.k-ab { background: var(--c-ab); } .k-bas { background: var(--c-bas); } .k-front { background: var(--c-front); } .k-adeq { background: var(--c-adeq); } .k-av { background: var(--c-av); }
+.stack span.k-bas, .pill.k-bas { color: var(--ink); }
 /* barra empilhada 100% */
 .stackrow { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 8px; }
 .stackrow .yr { font-size: 13px; color: var(--ink-2); }
@@ -119,6 +122,11 @@ td a { text-decoration: none; font-weight: 500; }
 td a:hover { text-decoration: underline; }
 details summary { cursor: pointer; color: var(--accent); font-size: 13.5px; }
 details[open] > summary { margin-bottom: 8px; }
+.plano { background: var(--wash); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+.plano ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.plano table { font-size: 13px; }
+.plano th, .plano td { border-bottom-color: var(--axis); }
+.k-foco { background: var(--accent); color: var(--surface); }
 .hab { display: block; }
 .hab .nivel { border-top: 1px solid var(--line); padding: 8px 0; font-size: 13.5px; }
 .hab .nivel summary { color: var(--ink); }
@@ -166,12 +174,12 @@ details[open] > summary { margin-bottom: 8px; }
     <div class="grid2">
       <section class="card">
         <h3>Distribuição dos estudantes da URE por edição</h3>
-        <div class="legend"><span><i class="k-abaixo"></i>Abaixo da fronteira</span><span><i class="k-front"></i>Zona de fronteira</span><span><i class="k-adeq"></i>Adequado ou acima</span></div>
+        <div class="legend"><span><i class="k-ab"></i>Abaixo do Básico</span><span><i class="k-bas"></i>Básico</span><span><i class="k-front"></i>Básico na zona de fronteira</span><span><i class="k-adeq"></i>Adequado</span><span><i class="k-av"></i>Avançado</span></div>
         <div id="g-stack" style="display:flex;flex-direction:column;gap:8px"></div>
         <p class="small muted" id="g-stack-nota"></p>
       </section>
       <section class="card">
-        <h3>Percentual adequado de cada escola, por nível socioeconômico (Inse)</h3>
+        <h3>Percentual no Adequado e Avançado de cada escola, por nível socioeconômico (Inse)</h3>
         <p class="small muted">Cada ponto é uma escola. A linha tracejada é o percentual da URE. Toque em um ponto para abrir a escola.</p>
         <div class="chart" id="g-strip"></div>
       </section>
@@ -189,7 +197,7 @@ details[open] > summary { margin-bottom: 8px; }
     <p id="p-frase"></p>
     <section class="card">
       <h3>Nível e evolução de cada escola</h3>
-      <p class="small muted">Na horizontal, o percentual adequado na edição escolhida. Na vertical, a variação em pontos percentuais desde a edição anterior da escola. As linhas tracejadas marcam o percentual da URE e a variação zero. Toque em um ponto para abrir a escola.</p>
+      <p class="small muted">Na horizontal, o percentual no Adequado e Avançado na edição escolhida. Na vertical, a variação em pontos percentuais desde a edição anterior da escola. As linhas tracejadas marcam o percentual da URE e a variação zero. Toque em um ponto para abrir a escola.</p>
       <div class="chart" id="p-quad"></div>
       <div class="legend" id="p-quad-cont"></div>
     </section>
@@ -199,8 +207,8 @@ details[open] > summary { margin-bottom: 8px; }
         <label class="field" style="flex:1 1 260px;max-width:420px"><span>Parcela dos estudantes da zona de fronteira que cruza o corte: <b id="p-share-v">50%</b></span>
           <input type="range" id="p-share" min="0" max="100" step="10" value="50"></label>
       </div>
-      <p class="small muted">A simulação soma ao percentual adequado a parcela escolhida da zona de fronteira. A base crítica reúne os estudantes mais de 50 pontos abaixo do corte, para quem a distância até o nível adequado é maior. As contagens de estudantes são estimativas. Participação abaixo de 85% aparece com alerta, porque abaixo de 80% a escola fica sem resultado.</p>
-      <div class="legend"><span><i class="k-adeq"></i>Adequado na edição</span><span><i class="k-front"></i>Ganho simulado</span></div>
+      <p class="small muted">A simulação soma ao percentual de Adequado e Avançado a parcela escolhida da zona de fronteira. Abaixo do Básico é o nível mais distante do Adequado na classificação do SARESP. As contagens de estudantes são estimativas. Participação abaixo de 85% aparece com alerta, porque abaixo de 80% a escola fica sem resultado.</p>
+      <div class="legend"><span><i class="k-adeq"></i>Adequado e Avançado na edição</span><span><i class="k-front"></i>Ganho simulado</span></div>
       <div class="tablewrap"><table id="p-table"><thead></thead><tbody></tbody></table></div>
     </section>
     <section class="card">
@@ -222,13 +230,13 @@ details[open] > summary { margin-bottom: 8px; }
     <h3>Como ler este painel</h3>
     <ul class="small">
       <li><b>Fonte.</b> Consulta pública do Boletim da Escola no <a href="https://saeb.inep.gov.br/saeb/">Sistema Saeb do Inep</a>, resultados finais, coletados em 28/12/2026. As médias de 2025 foram conferidas com as planilhas do Ideb 2025 por escola publicadas pelo Inep.</li>
-      <li><b>Adequado.</b> Percentual de estudantes a partir de 200 pontos (5º ano), 275 (9º ano) e 300 (Ensino Médio) em Língua Portuguesa, e a partir de 225, 300 e 350 em Matemática. Esses cortes são os do movimento Todos Pela Educação. O Inep divulga a distribuição por nível, mas não define um ponto de corte oficial de adequação.</li>
-      <li><b>Zona de fronteira.</b> Estudantes no nível da escala imediatamente abaixo do corte, isto é, nos 25 pontos anteriores a ele.</li>
+      <li><b>Níveis.</b> Abaixo do Básico, Básico, Adequado e Avançado seguem a classificação do SARESP (Secretaria da Educação do Estado de São Paulo, Sumário Executivo do SARESP 2019), que usa a mesma escala de proficiência do Saeb. Em Língua Portuguesa, Básico, Adequado e Avançado começam em 150, 200 e 250 pontos no 5º ano, em 200, 275 e 325 no 9º ano e em 250, 300 e 375 na 3ª série do Ensino Médio. Em Matemática, em 175, 225 e 275, em 225, 300 e 350 e em 275, 350 e 400. O Inep divulga a distribuição por nível da escala, mas não adota essa classificação. Ela foi aplicada aqui aos resultados do Saeb.</li>
+      <li><b>Zona de fronteira.</b> Parte do Básico formada pelo nível da escala imediatamente anterior ao Adequado, isto é, os 25 pontos anteriores a ele.</li>
       <li><b>Alunos na fronteira.</b> Estimativa: percentual do nível multiplicado pelo número de presentes. O boletim não divulga contagem de alunos por nível.</li>
-      <li><b>Base crítica.</b> Estudantes mais de 50 pontos abaixo do corte, ou seja, abaixo do nível anterior ao da zona de fronteira. É um recorte deste painel, não uma classificação do Inep.</li>
       <li><b>URE.</b> Os percentuais da regional são médias das escolas ponderadas pelo número de estudantes presentes. Não incluem escolas sem resultado divulgado.</li>
       <li><b>Escola sem resultado.</b> Pela Portaria Inep nº 435/2025, art. 22, a escola só tem resultado divulgado com pelo menos 10 estudantes presentes e 80% de participação. Em 2021, poucas escolas tiveram resultado no 9º ano e no Ensino Médio.</li>
       <li><b>Escolas similares.</b> Média do grupo de comparação informado pelo Inep no próprio boletim. O Inse aparece no boletim apenas como nível (de I a VIII), sem valor numérico.</li>
+      <li><b>Foco sugerido.</b> Leitura automática por regras fixas, na ordem: Abaixo do Básico de 25% ou mais indica recomposição da base; zona de fronteira de 15% ou mais indica consolidação da fronteira; 70% ou mais no Adequado e Avançado indica manutenção e avanço; nos demais casos, ação combinada. Os limites são deste painel e servem de ponto de partida. A decisão pedagógica é da equipe da escola.</li>
       <li><b>Habilidades por nível.</b> Na página de cada escola, a descrição do que os estudantes de cada nível provavelmente sabem fazer é o texto do Inep para a escala de proficiência do Saeb. Ela descreve o nível, não os estudantes da escola individualmente.</li>
       <li>O boletim não traz resultado por turma nem por estudante.</li>
     </ul>
@@ -244,13 +252,16 @@ details[open] > summary { margin-bottom: 8px; }
   // Cortes do nível adequado (Todos Pela Educação) e início do nível 1 de cada escala
   var CORTE = { '5EF': { LP: 200, MT: 225 }, '9EF': { LP: 275, MT: 300 }, '3EM': { LP: 300, MT: 350 } };
   var BASE = { '5EF': 125, '9EF': 200, '3EM': 225 };
+  // Classificação do SARESP (Seduc-SP), na mesma escala do Saeb: início do Básico, do Adequado e do Avançado
+  var NIV = { '5EF': { LP: [150, 200, 250], MT: [175, 225, 275] }, '9EF': { LP: [200, 275, 325], MT: [225, 300, 350] }, '3EM': { LP: [250, 300, 375], MT: [275, 350, 400] } };
+  var GRUPOS = [['ab', 'Abaixo do Básico'], ['bas', 'Básico'], ['front', 'Básico na zona de fronteira'], ['adeq', 'Adequado'], ['av', 'Avançado']];
   var ETAPA = { '5EF': '5º ano do Ensino Fundamental', '9EF': '9º ano do Ensino Fundamental', '3EM': 'Ensino Médio' };
   var ETAPA_C = { '5EF': '5º ano', '9EF': '9º ano', '3EM': 'Ensino Médio' };
   var COMP = { LP: 'Língua Portuguesa', MT: 'Matemática' };
   var ANOS = [2021, 2023, 2025];
 
   var rows = D.linhas.map(function (a) {
-    return { ano: a[0], cod: a[1], etapa: a[2], comp: a[3], media: a[4], adeq: a[5], front: a[6], nFront: a[7], mat: a[8], pres: a[9], part: a[10], inse: a[11], simil: a[12], dMedia: a[13], dAdeq: a[14], niveis: a[15] };
+    return { ano: a[0], cod: a[1], etapa: a[2], comp: a[3], media: a[4], adeq: a[5], front: a[6], nFront: a[7], mat: a[8], pres: a[9], part: a[10], inse: a[11], simil: a[12], dMedia: a[13], dAdeq: a[14], niveis: a[15], nivSim: a[16] };
   });
   var nome = {};
   D.escolas.forEach(function (e) { nome[e[0]] = e[1]; });
@@ -270,10 +281,10 @@ details[open] > summary { margin-bottom: 8px; }
   }
   function sel(etapa, comp, ano) { return rows.filter(function (r) { return r.etapa === etapa && r.comp === comp && r.ano === ano; }); }
   function agrega(rs) {
-    var w = 0, a = 0, f = 0, n = 0, m = 0, mat = 0;
-    rs.forEach(function (r) { w += r.pres; a += r.adeq * r.pres; f += r.front * r.pres; n += r.nFront; m += r.media * r.pres; mat += r.mat; });
+    var w = 0, a = 0, f = 0, n = 0, m = 0, mat = 0, g = [0, 0, 0, 0, 0];
+    rs.forEach(function (r) { G(r).forEach(function (v, i) { g[i] += v * r.pres; }); w += r.pres; a += r.adeq * r.pres; f += r.front * r.pres; n += r.nFront; m += r.media * r.pres; mat += r.mat; });
     if (!w) return null;
-    return { escolas: rs.length, adeq: a / w, front: f / w, abaixo: 100 - a / w - f / w, nFront: n, media: m / w, pres: w, mat: mat, part: 100 * w / mat };
+    return { escolas: rs.length, g: g.map(function (v) { return v / w; }), adeq: a / w, front: f / w, nFront: n, media: m / w, pres: w, mat: mat, part: 100 * w / mat };
   }
   function faixa(etapa, k, total) {
     var b = BASE[etapa];
@@ -282,6 +293,13 @@ details[open] > summary { margin-bottom: 8px; }
     return 'de ' + (b + 25 * (k - 1)) + ' a menos de ' + (b + 25 * k) + ' pontos';
   }
   function kCorte(etapa, comp) { return (CORTE[etapa][comp] - BASE[etapa]) / 25 + 1; } // primeiro nível adequado
+  function kDe(etapa, pontos) { return (pontos - BASE[etapa]) / 25 + 1; } // nível que começa nesse ponto da escala
+  function classe(etapa, comp, k) { // 0 Abaixo do Básico, 1 Básico, 2 Básico na fronteira, 3 Adequado, 4 Avançado
+    var n = NIV[etapa][comp], kb = kDe(etapa, n[0]), ka = kDe(etapa, n[1]), kv = kDe(etapa, n[2]);
+    return k >= kv ? 4 : k >= ka ? 3 : k === ka - 1 ? 2 : k >= kb ? 1 : 0;
+  }
+  function grupos(niveis, etapa, comp) { var g = [0, 0, 0, 0, 0]; niveis.forEach(function (v, k) { g[classe(etapa, comp, k)] += v || 0; }); return g; }
+  function G(r) { return r.g || (r.g = grupos(r.niveis, r.etapa, r.comp)); }
 
   // ---------- dica flutuante ----------
   var tip = $('tip'), wrap = $('wrap');
@@ -305,16 +323,16 @@ details[open] > summary { margin-bottom: 8px; }
   }
   document.addEventListener('click', hideTip);
 
-  // ---------- barra empilhada: abaixo | fronteira | adequado ----------
-  function stack(o, rotulo, thin) {
-    var seg = [['abaixo', o.abaixo, 'Abaixo da fronteira'], ['front', o.front, 'Zona de fronteira'], ['adeq', o.adeq, 'Adequado ou acima']];
-    var t = '<b>' + esc(rotulo) + '</b>';
-    seg.forEach(function (s) { t += '<br>' + s[2] + ': ' + pct(s[1]); });
-    if (o.nFront != null) t += '<br>Alunos na fronteira (estimativa): ' + f0(o.nFront);
-    var h = '<div class="stack' + (thin ? ' thin' : '') + '" role="img" aria-label="' + esc(rotulo + ': abaixo da fronteira ' + pct(o.abaixo) + ', zona de fronteira ' + pct(o.front) + ', adequado ' + pct(o.adeq)) + '" data-tip="' + esc(t) + '">';
-    seg.forEach(function (s) {
-      if (s[1] <= 0) return;
-      h += '<span class="k-' + s[0] + '" style="flex:' + s[1] + ' 0 0">' + (!thin && s[1] >= 14 ? f0(s[1]) + '%' : '') + '</span>';
+  // ---------- barra empilhada: Abaixo do Básico | Básico | fronteira | Adequado | Avançado ----------
+  function stack(g, rotulo, thin, nFront) {
+    var t = '<b>' + esc(rotulo) + '</b>', al = rotulo;
+    GRUPOS.forEach(function (s, i) { t += '<br>' + s[1] + ': ' + pct(g[i]); al += ', ' + s[1] + ' ' + pct(g[i]); });
+    t += '<br>Adequado e Avançado: ' + pct(g[3] + g[4]);
+    if (nFront != null) t += '<br>Alunos na zona de fronteira (estimativa): ' + f0(nFront);
+    var h = '<div class="stack' + (thin ? ' thin' : '') + '" role="img" aria-label="' + esc(al) + '" data-tip="' + esc(t) + '">';
+    GRUPOS.forEach(function (s, i) {
+      if (g[i] <= 0) return;
+      h += '<span class="k-' + s[0] + '" style="flex:' + g[i] + ' 0 0">' + (!thin && g[i] >= 14 ? f0(g[i]) + '%' : '') + '</span>';
     });
     return h + '</div>';
   }
@@ -335,12 +353,12 @@ details[open] > summary { margin-bottom: 8px; }
       $('g-tiles').innerHTML = ''; 
     } else {
       $('g-frase').innerHTML = 'Em ' + state.ano + ', <b>' + pct(ag.adeq) + '</b> dos estudantes de ' + ETAPA_C[state.etapa] + ' avaliados em ' + COMP[state.comp] +
-        ' alcançaram ' + corte + ' pontos ou mais, e <b>' + pct(ag.front) + '</b> ficaram na zona de fronteira, entre ' + (corte - 25) + ' e ' + corte + ' pontos, o que corresponde a cerca de <b>' + f0(ag.nFront) + '</b> estudantes.';
+        ' estavam nos níveis Adequado ou Avançado (' + corte + ' pontos ou mais), e <b>' + pct(ag.front) + '</b> ficaram na zona de fronteira do Básico, entre ' + (corte - 25) + ' e ' + corte + ' pontos, o que corresponde a cerca de <b>' + f0(ag.nFront) + '</b> estudantes.';
       var dA = agAnt ? ag.adeq - agAnt.adeq : null, dM = agAnt ? ag.media - agAnt.media : null;
       var cmp = ant ? ' ante ' + ant : '';
       $('g-tiles').innerHTML =
         tile('Escolas com resultado', f0(ag.escolas), 'de 90 no cadastro da URE') +
-        tile('Adequado ou acima', pct(ag.adeq), dA == null ? 'primeira edição do painel' : delta(dA, ' p.p.', 1) + cmp) +
+        tile('Adequado e Avançado', pct(ag.adeq), dA == null ? 'primeira edição do painel' : delta(dA, ' p.p.', 1) + cmp) +
         tile('Zona de fronteira', pct(ag.front), 'cerca de ' + f0(ag.nFront) + ' estudantes') +
         tile('Proficiência média', f1(ag.media), dM == null ? 'primeira edição do painel' : delta(dM, ' pts', 1) + cmp) +
         tile('Participação', pct(ag.part), f0(ag.pres) + ' presentes de ' + f0(ag.mat));
@@ -349,7 +367,7 @@ details[open] > summary { margin-bottom: 8px; }
     var h = '', cont = [];
     ANOS.forEach(function (a) {
       var x = agrega(sel(state.etapa, state.comp, a));
-      h += '<div class="stackrow"><span class="yr num">' + a + '</span>' + (x ? stack(x, 'URE, ' + a) : '<span class="nodata">sem escolas com resultado</span>') + '</div>';
+      h += '<div class="stackrow"><span class="yr num">' + a + '</span>' + (x ? stack(x.g, 'URE, ' + a, false, x.nFront) : '<span class="nodata">sem escolas com resultado</span>') + '</div>';
       if (x) cont.push(a + ': ' + x.escolas);
     });
     $('g-stack').innerHTML = h;
@@ -389,7 +407,7 @@ details[open] > summary { margin-bottom: 8px; }
       var i = niveis.indexOf(r.inse), cy = mt + rh * i + rh / 2;
       var j = ((r.cod * 7919) % 31) / 30 - 0.5; // espalhamento vertical fixo por escola
       var t = '<b>' + esc(nome[r.cod]) + '</b><br>Adequado: ' + pct(r.adeq) + '<br>Zona de fronteira: ' + pct(r.front) + '<br>Média: ' + f1(r.media) + '<br>Inse: nível ' + r.inse;
-      s += '<a href="#escola-' + r.cod + '" aria-label="' + esc(nome[r.cod] + ', ' + pct(r.adeq) + ' adequado') + '"><circle class="hit" cx="' + X(r.adeq).toFixed(1) + '" cy="' + (cy + j * (rh - 22)).toFixed(1) + '" r="5" fill="var(--c-adeq)" stroke="var(--surface)" stroke-width="2" data-tip="' + esc(t) + '"/></a>';
+      s += '<a href="#escola-' + r.cod + '" aria-label="' + esc(nome[r.cod] + ', ' + pct(r.adeq) + ' no Adequado e Avançado') + '"><circle class="hit" cx="' + X(r.adeq).toFixed(1) + '" cy="' + (cy + j * (rh - 22)).toFixed(1) + '" r="5" fill="var(--c-adeq)" stroke="var(--surface)" stroke-width="2" data-tip="' + esc(t) + '"/></a>';
     });
     box.innerHTML = s + '</svg>';
     bindTips(box);
@@ -397,9 +415,9 @@ details[open] > summary { margin-bottom: 8px; }
 
   var COLS = [
     ['nome', 'Escola', function (r) { return nome[r.cod]; }],
-    ['adeq', 'Adequado', function (r) { return r.adeq; }],
+    ['adeq', 'Adequado e Avançado', function (r) { return r.adeq; }],
     ['dAdeq', 'Variação (p.p.)', function (r) { return r.dAdeq; }],
-    ['front', 'Fronteira', function (r) { return r.front; }],
+    ['front', 'Zona de fronteira', function (r) { return r.front; }],
     ['nFront', 'Alunos na fronteira (est.)', function (r) { return r.nFront; }],
     ['dist', 'Distribuição', null],
     ['media', 'Média', function (r) { return r.media; }],
@@ -423,11 +441,10 @@ details[open] > summary { margin-bottom: 8px; }
       return (typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y) * state.dir;
     });
     t.tBodies[0].innerHTML = ord.map(function (r) {
-      var o = { abaixo: 100 - r.adeq - r.front, front: r.front, adeq: r.adeq, nFront: r.nFront };
       return '<tr><td><a href="#escola-' + r.cod + '">' + esc(nome[r.cod]) + '</a></td>' +
         '<td class="num">' + pct(r.adeq) + '</td><td class="num">' + delta(r.dAdeq, '', 1) + '</td>' +
         '<td class="num">' + pct(r.front) + '</td><td class="num">' + f0(r.nFront) + '</td>' +
-        '<td class="l">' + stack(o, nome[r.cod], true) + '</td>' +
+        '<td class="l">' + stack(G(r), nome[r.cod], true, r.nFront) + '</td>' +
         '<td class="num">' + f1(r.media) + '</td><td class="num">' + delta(r.dMedia, '', 1) + '</td>' +
         '<td class="num">' + delta(r.simil == null ? null : r.media - r.simil, '', 1) + '</td>' +
         '<td class="num">' + pct(r.part) + '</td><td>' + r.inse + '</td></tr>';
@@ -443,20 +460,16 @@ details[open] > summary { margin-bottom: 8px; }
   }
 
   // ---------- PRIORIDADES ----------
-  function baseCritica(r) { // percentual mais de 50 pontos abaixo do corte
-    var kc = kCorte(r.etapa, r.comp), t = 0;
-    for (var k = 0; k < kc - 2; k++) t += r.niveis[k] || 0;
-    return t;
-  }
+  function baseCritica(r) { return G(r)[0]; } // percentual no nível Abaixo do Básico
   var PCOLS = [
     ['nome', 'Escola', function (r) { return nome[r.cod]; }],
     ['nFront', 'Alunos na fronteira (est.)', function (r) { return r.nFront; }],
-    ['adeq', 'Adequado', function (r) { return r.adeq; }],
-    ['sim', 'Adequado simulado', function (r) { return r.adeq + r.front * state.share / 100; }],
+    ['adeq', 'Adequado e Avançado', function (r) { return r.adeq; }],
+    ['sim', 'Simulado', function (r) { return r.adeq + r.front * state.share / 100; }],
     ['ganho', 'Ganho (p.p.)', function (r) { return r.front * state.share / 100; }],
-    ['barra', 'Adequado e ganho', null],
-    ['base', 'Base crítica', function (r) { return baseCritica(r); }],
-    ['nBase', 'Alunos na base crítica (est.)', function (r) { return baseCritica(r) * r.pres / 100; }],
+    ['barra', 'Atual e ganho', null],
+    ['base', 'Abaixo do Básico', function (r) { return baseCritica(r); }],
+    ['nBase', 'Alunos Abaixo do Básico (est.)', function (r) { return baseCritica(r) * r.pres / 100; }],
     ['part', 'Participação', function (r) { return r.part; }]
   ];
   function renderPrio() {
@@ -467,7 +480,7 @@ details[open] > summary { margin-bottom: 8px; }
     if (!ag) { $('p-frase').textContent = 'Nenhuma escola da URE teve resultado divulgado nesta etapa em ' + state.ano + '.'; }
     else {
       var wb = 0; rs.forEach(function (r) { wb += baseCritica(r) * r.pres / 100; });
-      $('p-frase').innerHTML = 'Em ' + state.ano + ', ' + ETAPA_C[state.etapa] + ', ' + COMP[state.comp] + ': se <b>' + state.share + '%</b> dos cerca de ' + f0(ag.nFront) + ' estudantes da zona de fronteira cruzassem o corte, a URE passaria de <b>' + pct(ag.adeq) + '</b> para <b>' + pct(ag.adeq + ag.front * sh) + '</b> de adequado. Na base crítica estão cerca de <b>' + f0(wb) + '</b> estudantes (' + pct(100 * wb / ag.pres) + ').';
+      $('p-frase').innerHTML = 'Em ' + state.ano + ', ' + ETAPA_C[state.etapa] + ', ' + COMP[state.comp] + ': se <b>' + state.share + '%</b> dos cerca de ' + f0(ag.nFront) + ' estudantes da zona de fronteira cruzassem o corte, a URE passaria de <b>' + pct(ag.adeq) + '</b> para <b>' + pct(ag.adeq + ag.front * sh) + '</b> no Adequado e Avançado. No nível Abaixo do Básico estão cerca de <b>' + f0(wb) + '</b> estudantes (' + pct(100 * wb / ag.pres) + ').';
     }
     renderQuad(rs, ag);
     renderPTabela(rs);
@@ -492,7 +505,7 @@ details[open] > summary { margin-bottom: 8px; }
     s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
       '<line x1="' + X(ag.adeq) + '" x2="' + X(ag.adeq) + '" y1="' + (mt - 6) + '" y2="' + (mt + ph) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
       '<text x="' + X(ag.adeq) + '" y="' + (mt - 10) + '" text-anchor="middle">URE ' + pct(ag.adeq) + '</text>' +
-      '<text x="' + (ml + pw / 2) + '" y="' + (H - 4) + '" text-anchor="middle">Percentual adequado em ' + state.ano + '</text>' +
+      '<text x="' + (ml + pw / 2) + '" y="' + (H - 4) + '" text-anchor="middle">Percentual no Adequado e Avançado em ' + state.ano + '</text>' +
       '<text x="' + ml + '" y="' + (mt - 10) + '" text-anchor="end">p.p.</text>';
     var q = [0, 0, 0, 0];
     pts.forEach(function (r) {
@@ -516,7 +529,7 @@ details[open] > summary { margin-bottom: 8px; }
     var ord = rs.slice().sort(function (a, b) { var x = get(a), y = get(b); return (typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y) * state.pdir; });
     t.tBodies[0].innerHTML = ord.map(function (r) {
       var g = r.front * state.share / 100, b = baseCritica(r);
-      var tp = '<b>' + esc(nome[r.cod]) + '</b><br>Adequado: ' + pct(r.adeq) + '<br>Ganho simulado: +' + f1(g) + ' p.p.<br>Adequado simulado: ' + pct(r.adeq + g);
+      var tp = '<b>' + esc(nome[r.cod]) + '</b><br>Adequado e Avançado: ' + pct(r.adeq) + '<br>Ganho simulado: +' + f1(g) + ' p.p.<br>Simulado: ' + pct(r.adeq + g);
       return '<tr><td><a href="#escola-' + r.cod + '">' + esc(nome[r.cod]) + '</a></td>' +
         '<td class="num">' + f0(r.nFront) + '</td><td class="num">' + pct(r.adeq) + '</td><td class="num">' + pct(r.adeq + g) + '</td><td class="num">+' + f1(g) + '</td>' +
         '<td class="l"><div class="gain" data-tip="' + esc(tp) + '"><span class="k-adeq" style="width:' + r.adeq + '%"></span><span class="k-front" style="width:' + g + '%"></span></div></td>' +
@@ -551,9 +564,9 @@ details[open] > summary { margin-bottom: 8px; }
     [0, top / 2, top].forEach(function (t) { s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(t) + '" y2="' + Y(t) + '" stroke="' + (t === 0 ? 'var(--axis)' : 'var(--line)') + '"/>' + (t ? '<text x="' + ml + '" y="' + (Y(t) - 3) + '">' + t + '%</text>' : ''); });
     r.niveis.forEach(function (v, k) {
       v = v || 0;
-      var cls = k >= kc ? 'adeq' : k === kc - 1 ? 'front' : 'abaixo';
+      var ci = classe(r.etapa, r.comp, k), cls = GRUPOS[ci][0];
       var w = Math.min(24, bw - 4), x = ml + bw * k + (bw - w) / 2, y = Y(v), h = Y(0) - y;
-      var grp = k >= kc ? 'Adequado ou acima' : k === kc - 1 ? 'Zona de fronteira' : 'Abaixo da fronteira';
+      var grp = GRUPOS[ci][1];
       var t = '<b>Nível ' + k + '</b>, ' + faixa(r.etapa, k, n) + '<br>' + pct(v) + ' dos estudantes (cerca de ' + f0(v * r.pres / 100) + ')<br>' + grp;
       if (h > 0.5) { var rr = Math.min(4, h); s += '<path d="M' + x + ' ' + Y(0) + 'V' + (y + rr) + 'q0 -' + rr + ' ' + rr + ' -' + rr + 'h' + (w - 2 * rr) + 'q' + rr + ' 0 ' + rr + ' ' + rr + 'V' + Y(0) + 'z" fill="var(--c-' + cls + ')"/>'; }
       if (k === kc - 1 || k === iMax) s += '<text class="v" x="' + (x + w / 2) + '" y="' + (y - 5) + '" text-anchor="middle">' + f1(v) + '%</text>';
@@ -562,9 +575,72 @@ details[open] > summary { margin-bottom: 8px; }
     });
     var cx = ml + bw * kc;
     s += '<line x1="' + cx + '" x2="' + cx + '" y1="' + (mt - 14) + '" y2="' + Y(0) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
-      '<text x="' + (cx + 5) + '" y="' + (mt - 6) + '">corte: ' + CORTE[r.etapa][r.comp] + ' pontos</text>' +
+      '<text x="' + (cx + 5) + '" y="' + (mt - 6) + '">início do Adequado: ' + CORTE[r.etapa][r.comp] + ' pontos</text>' +
       '<text x="' + (W / 2) + '" y="' + (H - 3) + '" text-anchor="middle">Nível de proficiência na escala Saeb</text>';
     return s + '</svg>';
+  }
+
+  // ---------- Leitura para o plano de ação ----------
+  function sinal(x, unid) { return (x >= 0 ? '+' : '−') + f1(Math.abs(x)) + unid; }
+  function histChart(r) {
+    var hst = (D.historico || {})[r.cod + '|' + r.etapa + '|' + r.comp];
+    if (!hst || hst.length < 2) return '';
+    var W = 440, H = 150, ml = 8, mr = 44, mt = 18, mb = 22, pw = W - ml - mr, ph = H - mt - mb;
+    var vs = hst.map(function (p) { return p[1]; }), lo = Math.floor((Math.min.apply(null, vs) - 5) / 10) * 10, hi = Math.ceil((Math.max.apply(null, vs) + 5) / 10) * 10;
+    var a0 = hst[0][0], a1 = hst[hst.length - 1][0];
+    var X = function (a) { return ml + 10 + (pw - 10) * (a - a0) / (a1 - a0); }, Y = function (v) { return mt + ph * (hi - v) / (hi - lo); };
+    var s = '<div class="chart" style="min-height:0"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Proficiência média da escola em ' + COMP[r.comp] + ' por edição do Saeb, de ' + a0 + ' a ' + a1 + '">';
+    [lo, (lo + hi) / 2, hi].forEach(function (t) { s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(t) + '" y2="' + Y(t) + '" stroke="var(--line)"/><text x="' + ml + '" y="' + (Y(t) - 3) + '">' + t + '</text>'; });
+    s += '<polyline fill="none" stroke="var(--c-adeq)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + hst.map(function (p) { return X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1); }).join(' ') + '"/>';
+    hst.forEach(function (p, i) {
+      s += '<text x="' + X(p[0]) + '" y="' + (H - 6) + '" text-anchor="middle">' + (hst.length > 6 && i % 2 && i !== hst.length - 1 ? '' : p[0]) + '</text>' +
+        '<circle class="hit" cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="4.5" fill="var(--c-adeq)" stroke="var(--surface)" stroke-width="2" data-tip="' + esc('<b>' + p[0] + '</b><br>Proficiência média: ' + f1(p[1])) + '"/>';
+    });
+    var ult = hst[hst.length - 1];
+    s += '<text class="v" x="' + (X(ult[0]) + 8) + '" y="' + (Y(ult[1]) + 4) + '">' + f1(ult[1]) + '</text>';
+    return s + '</svg></div>';
+  }
+  function leitura(r) {
+    var ure = agrega(sel(r.etapa, r.comp, r.ano)), g = G(r), gs = r.nivSim ? grupos(r.nivSim, r.etapa, r.comp) : null;
+    var base = g[0], nBase = base * r.pres / 100, corte = CORTE[r.etapa][r.comp], pAB = NIV[r.etapa][r.comp][0];
+    var foco, porque;
+    if (base >= 25) { foco = 'Recomposição da base'; porque = pct(base) + ' dos estudantes (cerca de ' + f0(nBase) + ') estão no nível Abaixo do Básico, com menos de ' + pAB + ' pontos. Para esse grupo, o caminho passa primeiro pelas habilidades dos níveis iniciais da escala.'; }
+    else if (r.front >= 15) { foco = 'Consolidação da fronteira'; porque = pct(r.front) + ' dos estudantes (cerca de ' + f0(r.nFront) + ') estão no Básico a menos de 25 pontos do Adequado. As habilidades do primeiro nível do Adequado são o alvo mais direto.'; }
+    else if (r.adeq >= 70) { foco = 'Manutenção e avanço'; porque = pct(r.adeq) + ' dos estudantes já estão no Adequado ou no Avançado (' + pct(g[4]) + ' no Avançado). O ganho possível está em sustentar esse resultado e levar mais estudantes ao Avançado, sem perder de vista os cerca de ' + f0(r.nFront) + ' da fronteira.'; }
+    else { foco = 'Ação combinada'; porque = 'Nem o Abaixo do Básico (' + pct(base) + ') nem a zona de fronteira (' + pct(r.front) + ') concentram os estudantes. A parte do Básico mais distante do Adequado reúne ' + pct(g[1]) + '.'; }
+    var li = [];
+    if (ure) li.push('<b>Posição.</b> ' + pct(r.adeq) + ' no Adequado e Avançado, ' + sinal(r.adeq - ure.adeq, ' p.p.') + ' em relação à URE (' + pct(ure.adeq) + ').');
+    var hst = (D.historico || {})[r.cod + '|' + r.etapa + '|' + r.comp] || [], v19 = hst.filter(function (p) { return p[0] === 2019; })[0];
+    var tend = r.dAdeq == null ? 'Sem edição anterior neste painel para comparar.' : 'O percentual de Adequado e Avançado variou ' + sinal(r.dAdeq, ' p.p.') + ' desde a edição anterior da escola.';
+    if (v19 && r.ano > 2019) tend += ' A média de ' + r.ano + ' está ' + sinal(r.media - v19[1], ' pontos') + ' em relação à de 2019, última edição antes da pandemia.';
+    li.push('<b>Tendência.</b> ' + tend);
+    li.push('<b>Zona de fronteira.</b> Cerca de ' + f0(r.nFront) + ' estudantes entre ' + (corte - 25) + ' e ' + corte + ' pontos. Se todos chegassem ao Adequado, o percentual de Adequado e Avançado iria a ' + pct(r.adeq + r.front) + '.');
+    li.push('<b>Abaixo do Básico.</b> ' + pct(base) + ', cerca de ' + f0(nBase) + ' estudantes com menos de ' + pAB + ' pontos.');
+    if (gs) li.push('<b>Escolas similares.</b> A escola tem ' + sinal(r.adeq - gs[3] - gs[4], ' p.p.') + ' de estudantes no Adequado e Avançado e ' + sinal(base - gs[0], ' p.p.') + ' no Abaixo do Básico em relação ao grupo de escolas similares do Inep.');
+    if (r.part < 85) li.push('<span class="alerta">⚠ Participação de ' + pct(r.part) + '.</span> Abaixo de 80% a escola fica sem resultado divulgado (Portaria Inep nº 435/2025, art. 22).');
+    var h = '<div class="plano"><h3>Leitura para o plano de ação</h3><p><span class="pill k-foco">Foco sugerido</span> <b>' + foco + '.</b> ' + porque + '</p><ul>' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+    // metas em número de estudantes
+    var metas = [5, 10, 15].filter(function (pp) { return r.adeq + pp <= 100; });
+    if (metas.length) {
+      h += '<p><b>Meta em número de estudantes.</b> Com ' + f0(r.pres) + ' presentes, cada ponto percentual equivale a cerca de ' + f1(r.pres / 100) + ' estudante' + (r.pres >= 200 ? 's' : '') + '.</p><div class="tablewrap"><table><thead><tr><th style="min-width:0">Para chegar a</th>' +
+        metas.map(function (pp) { return '<th>' + pct(r.adeq + pp) + ' (+' + pp + ' p.p.)</th>'; }).join('') + '</tr></thead><tbody><tr><td style="min-width:0">Estudantes a mais no Adequado ou Avançado</td>' +
+        metas.map(function (pp) { return '<td class="num">' + f0(Math.ceil(pp * r.pres / 100)) + '</td>'; }).join('') + '</tr></tbody></table></div>';
+    }
+    if (gs) {
+      var nomes = GRUPOS.map(function (x) { return x[1]; });
+      h += '<p><b>Distribuição frente às escolas similares</b> (' + r.ano + ')</p><div class="tablewrap"><table><thead><tr><th style="min-width:0">Grupo</th><th>Escola</th><th>Similares</th><th>Diferença (p.p.)</th></tr></thead><tbody>' +
+        nomes.map(function (n, i) { return '<tr><td style="min-width:0">' + n + '</td><td class="num">' + pct(g[i]) + '</td><td class="num">' + pct(gs[i]) + '</td><td class="num">' + sinal(g[i] - gs[i], '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    }
+    var hc = histChart(r);
+    if (hc) h += '<p><b>Proficiência média por edição</b>, conforme o boletim mais recente da escola</p>' + hc;
+    // escolas de referência: mesmo Inse, mesmo recorte, resultado melhor
+    var pares = sel(r.etapa, r.comp, r.ano).filter(function (x) { return x.inse === r.inse && x.cod !== r.cod; });
+    var melhores = pares.filter(function (x) { return x.adeq > r.adeq; }).sort(function (a, b) { return b.adeq - a.adeq; }).slice(0, 3);
+    h += '<p><b>Escolas de referência.</b> ';
+    if (!pares.length) h += 'Não há outra escola da URE com Inse nível ' + r.inse + ' e resultado nesta etapa em ' + r.ano + '.';
+    else if (!melhores.length) h += 'Esta escola tem o maior percentual de Adequado e Avançado entre as ' + (pares.length + 1) + ' da URE com Inse nível ' + r.inse + ' nesta etapa em ' + r.ano + '.';
+    else h += 'Com o mesmo nível de Inse (' + r.inse + ') e percentual de Adequado e Avançado maior em ' + r.ano + ': ' + melhores.map(function (x) { return '<a href="#escola-' + x.cod + '">' + esc(nome[x.cod]) + '</a> (' + pct(x.adeq) + ')'; }).join(', ') + '.';
+    return h + '</p></div>';
   }
 
   function cardComp(cod, etapa, comp) {
@@ -573,20 +649,21 @@ details[open] > summary { margin-bottom: 8px; }
     var h = '<section class="card"><h3>' + COMP[comp] + '</h3>';
     var dS = ult.simil == null ? null : ult.media - ult.simil;
     h += '<p class="small muted">Edição mais recente com resultado: ' + ult.ano + '</p><div class="minis">' +
-      mini('Adequado ou acima', pct(ult.adeq), delta(ult.dAdeq, ' p.p.', 1)) +
+      mini('Adequado e Avançado', pct(ult.adeq), delta(ult.dAdeq, ' p.p.', 1)) +
       mini('Zona de fronteira', pct(ult.front), 'cerca de ' + f0(ult.nFront) + ' estudantes') +
       mini('Proficiência média', f1(ult.media), delta(ult.dMedia, ' pts', 1)) +
       mini('Escolas similares', f1(ult.simil), dS == null ? '' : delta(dS, ' pts', 1) + ' em relação a elas') + '</div>';
-    h += '<div class="legend"><span><i class="k-abaixo"></i>Abaixo da fronteira</span><span><i class="k-front"></i>Zona de fronteira</span><span><i class="k-adeq"></i>Adequado ou acima</span></div>';
+    h += leitura(ult);
+    h += '<div class="legend"><span><i class="k-ab"></i>Abaixo do Básico</span><span><i class="k-bas"></i>Básico</span><span><i class="k-front"></i>Básico na zona de fronteira</span><span><i class="k-adeq"></i>Adequado</span><span><i class="k-av"></i>Avançado</span></div>';
     h += '<div style="display:flex;flex-direction:column;gap:8px">';
     rs.forEach(function (r, i) {
-      h += '<div class="stackrow"><span class="yr num">' + ANOS[i] + '</span>' + (r ? stack({ abaixo: 100 - r.adeq - r.front, front: r.front, adeq: r.adeq, nFront: r.nFront }, nome[cod] + ', ' + r.ano) : '<span class="nodata">sem resultado divulgado</span>') + '</div>';
+      h += '<div class="stackrow"><span class="yr num">' + ANOS[i] + '</span>' + (r ? stack(G(r), nome[cod] + ', ' + r.ano, false, r.nFront) : '<span class="nodata">sem resultado divulgado</span>') + '</div>';
     });
     h += '</div><h3 style="margin-top:4px">Estudantes por nível em ' + ult.ano + '</h3><div class="chart">' + niveisChart(ult) + '</div>';
     h += '<details><summary>Ver tabela dos níveis por edição</summary><div class="tablewrap"><table><thead><tr><th>Nível</th><th class="l">Faixa</th>' +
       rs.map(function (r, i) { return r ? '<th>' + ANOS[i] + '</th>' : ''; }).join('') + '</tr></thead><tbody>';
     for (var k = 0; k < ult.niveis.length; k++) {
-      h += '<tr><td style="min-width:0">' + k + (k === kCorte(etapa, comp) - 1 ? ' (fronteira)' : '') + '</td><td class="l">' + faixa(etapa, k, ult.niveis.length) + '</td>' +
+      h += '<tr><td style="min-width:0">' + k + '' + '</td><td class="l">' + faixa(etapa, k, ult.niveis.length) + ' · ' + GRUPOS[classe(etapa, comp, k)][1] + '</td>' +
         rs.map(function (r) { return r ? '<td class="num">' + pct(r.niveis[k] == null ? 0 : r.niveis[k]) + '</td>' : ''; }).join('') + '</tr>';
     }
     h += '</tbody></table></div></details>';
@@ -598,9 +675,9 @@ details[open] > summary { margin-bottom: 8px; }
     if (!d) return '';
     var kc = kCorte(r.etapa, r.comp), n = r.niveis.length;
     var h = '<details class="hab"><summary>Ver as habilidades de cada nível, segundo o Inep</summary>' +
-      '<p class="small muted">Texto da escala de proficiência do Saeb, como aparece no Boletim da Escola de 2025. Os níveis são cumulativos: cada um supõe as habilidades dos anteriores. Os dois níveis abertos abaixo são o da zona de fronteira e o primeiro adequado, que reúne o que falta consolidar para cruzar o corte.</p>';
+      '<p class="small muted">Texto da escala de proficiência do Saeb, como aparece no Boletim da Escola de 2025. Os níveis são cumulativos: cada um supõe as habilidades dos anteriores. A etiqueta de cada nível segue a classificação do SARESP. Os dois níveis abertos abaixo são o da zona de fronteira e o primeiro do Adequado, que reúne o que falta consolidar.</p>';
     for (var k = 0; k < n && k < d.length; k++) {
-      var marca = k === kc - 1 ? '<span class="pill k-front">zona de fronteira</span>' : k === kc ? '<span class="pill k-adeq">primeiro nível adequado</span>' : '';
+      var ci = classe(r.etapa, r.comp, k), marca = '<span class="pill k-' + GRUPOS[ci][0] + '">' + (ci === 2 ? 'Básico, zona de fronteira' : GRUPOS[ci][1]) + '</span>';
       h += '<details class="nivel"' + (k === kc - 1 || k === kc ? ' open' : '') + '><summary><b>Nível ' + k + '</b>, ' + faixa(r.etapa, k, n) + ' ' + marca +
         '<span class="muted"> · ' + pct(r.niveis[k] || 0) + ' dos estudantes em ' + r.ano + '</span></summary>';
       var aberto = false;
@@ -676,5 +753,6 @@ details[open] > summary { margin-bottom: 8px; }
   rota();
 })();
 </script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
