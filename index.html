@@ -260,6 +260,7 @@ details[open] > summary { margin-bottom: 8px; }
       <li><b>Escola sem resultado.</b> Pela Portaria Inep nº 435/2025, art. 22, a escola só tem resultado divulgado com pelo menos 10 estudantes presentes e 80% de participação. Em 2021, poucas escolas tiveram resultado no 9º ano e no Ensino Médio.</li>
       <li><b>Escolas similares.</b> Média do grupo de comparação informado pelo Inep no próprio boletim. O Inse aparece no boletim apenas como nível (de I a VIII), sem valor numérico.</li>
       <li><b>Foco sugerido.</b> Leitura automática por regras fixas, na ordem: Abaixo do Básico de 25% ou mais indica recomposição da base; zona de fronteira de 15% ou mais indica consolidação da fronteira; 70% ou mais no Adequado e Avançado indica manutenção e avanço; nos demais casos, ação combinada. Os limites são deste painel e servem de ponto de partida. A decisão pedagógica é da equipe da escola.</li>
+      <li><b>Perfil e meta de referência.</b> No plano de cada escola, o perfil segue as mesmas regras do foco sugerido. A meta de referência para 2027 soma ao resultado de 2025 o ganho, entre 2023 e 2025, das 25% que mais avançaram entre as escolas da URE que partiram de patamar parecido. É uma referência deste painel, não uma meta oficial.</li>
       <li><b>Plano de ação da escola.</b> Na página de cada escola, o plano é gerado por regras a partir do Saeb 2025. As contagens de estudantes por faixa são estimativas. As habilidades de cada passagem de faixa são o texto do Inep para o nível seguinte da escala. O foco de cada agente e as atividades são sugestões deste painel, não norma da Secretaria.</li>
       <li><b>Habilidades por nível.</b> Na página de cada escola, a descrição do que os estudantes de cada nível provavelmente sabem fazer é o texto do Inep para a escala de proficiência do Saeb. Ela descreve o nível, não os estudantes da escola individualmente.</li>
       <li>O boletim não traz resultado por turma nem por estudante.</li>
@@ -714,6 +715,59 @@ details[open] > summary { margin-bottom: 8px; }
     }
     return h + '</details>';
   }
+  // ---------- perfil da escola e meta de referência ----------
+  var PERFIL = {
+    recomp: { nome: 'Recomposição da base', desc: '25% ou mais dos estudantes Abaixo do Básico. O primeiro ganho é tirar estudantes da faixa inicial. O aumento do Adequado vem em seguida.',
+      ag: ['Garantir horário próprio de recomposição na grade para os estudantes Abaixo do Básico, com professor definido.',
+        'Priorizar a frequência dos estudantes da recomposição. São os que mais perdem com cada falta.',
+        'Começar os ciclos pela passagem do Abaixo do Básico ao Básico e medir a saída da faixa inicial, não só a chegada ao Adequado.',
+        'Formar duplas de apoio com os colegas da recomposição, nas habilidades do nível inicial.',
+        'Cuidar para que a recomposição não vire rótulo: apresentá-la como oficina, não como castigo.',
+        'Quem está na recomposição acompanha a própria evolução por habilidade conquistada, não por nota.',
+        'Acompanhar de perto a presença nos horários de recomposição.'] },
+    front: { nome: 'Travessia da fronteira', desc: '15% ou mais dos estudantes na zona de fronteira. É o perfil com ganho mais rápido no Adequado, porque esse grupo está a um nível de distância.',
+      ag: ['Fixar a meta do ciclo na zona de fronteira: é o grupo que chega ao Adequado com um nível de avanço.',
+        'Garantir a presença dos estudantes da fronteira nas semanas de atividade e de verificação.',
+        'Concentrar os ciclos nas habilidades do primeiro nível do Adequado e verificar a cada quatro semanas quem atravessou.',
+        'Atuar nas estações da fronteira, onde o colega precisa de pouco apoio para avançar.',
+        'Dar visibilidade às conquistas de cada turma ao fim de cada ciclo.',
+        'Saber exatamente qual habilidade falta para o próximo nível.',
+        'Apoiar a organização das turmas nos dias de verificação.'] },
+    avanco: { nome: 'Últimos estudantes e avanço', desc: '70% ou mais dos estudantes no Adequado e Avançado. Restam poucos estudantes abaixo, em geral mais distantes, e o ganho percentual tende a ser menor. O plano é nominal para quem falta e de aprofundamento para quem já chegou.',
+      ag: ['Tratar nominalmente os estudantes que ainda estão fora do Adequado. São poucos, e cada um precisa de um plano próprio.',
+        'Verificar caso a caso, com as famílias, a frequência e a situação desses estudantes.',
+        'Dividir o trabalho em duas frentes: plano individual para quem falta e aprofundamento, com as habilidades do Avançado, para quem já chegou.',
+        'A monitoria é o principal recurso deste perfil: os estudantes do Adequado e do Avançado apoiam os colegas e consolidam o que sabem.',
+        'Organizar desafios de aprofundamento: olimpíadas, clubes e projetos.',
+        'Quem já está no Adequado tem meta própria: as habilidades do Avançado.',
+        'Ajudar a localizar e acompanhar os poucos estudantes com faltas recorrentes.'] },
+    comb: { nome: 'Ação combinada', desc: 'Os estudantes estão distribuídos pelas faixas, sem concentração em uma delas. As quatro estações têm peso parecido.',
+      ag: ['Manter as quatro estações com peso parecido, porque os estudantes estão distribuídos pelas faixas.',
+        'Organizar a rotação das turmas pelas estações.',
+        'Alternar os ciclos entre a zona de fronteira e a faixa inicial e comparar onde o ganho é maior.',
+        'Atuar em todas as estações, em rodízio.',
+        'Divulgar as metas de cada turma.',
+        'Saber em qual estação está e qual é o próximo passo.',
+        'Apoiar a movimentação das turmas entre as estações.'] }
+  };
+  function perfilDe(r) { var g = G(r); return g[0] >= 25 ? 'recomp' : r.front >= 15 ? 'front' : r.adeq >= 70 ? 'avanco' : 'comb'; }
+  // ganho observado entre 2023 e 2025 nas escolas da URE que partiram de patamar parecido
+  var _pares = {};
+  function paresDe(etapa, comp) {
+    var k = etapa + comp; if (_pares[k]) return _pares[k];
+    var a = sel(etapa, comp, 2023), b = sel(etapa, comp, 2025), p = [];
+    b.forEach(function (r) { var x = a.filter(function (y) { return y.cod === r.cod; })[0]; if (x) p.push([x.adeq, r.adeq - x.adeq]); });
+    p.sort(function (x, y) { return x[0] - y[0]; });
+    return (_pares[k] = p);
+  }
+  function quantil(v, q) { var s = v.slice().sort(function (a, b) { return a - b; }), i = (s.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); }
+  function referencia(r) {
+    var p = paresDe(r.etapa, r.comp), n = p.length; if (n < 12) return null;
+    var t = Math.floor(n / 3), c1 = p[t][0], c2 = p[n - t][0];
+    var faixa = r.adeq < c1 ? 0 : r.adeq < c2 ? 1 : 2, grupo = p.filter(function (x) { return faixa === 0 ? x[0] < c1 : faixa === 1 ? x[0] >= c1 && x[0] < c2 : x[0] >= c2; }).map(function (x) { return x[1]; });
+    if (grupo.length < 4) return null;
+    return { faixa: faixa, n: grupo.length, med: quantil(grupo, 0.5), q75: quantil(grupo, 0.75), de: faixa === 0 ? null : (faixa === 1 ? c1 : c2), ate: faixa === 0 ? c1 : (faixa === 1 ? c2 : null) };
+  }
   // ---------- plano de ação da escola ----------
   var PASSAGEM = ['Do Abaixo do Básico ao Básico', 'Dentro do Básico, até a zona de fronteira', 'Da zona de fronteira ao Adequado', 'Do Adequado ao Avançado'];
   var ATIV = {
@@ -785,6 +839,21 @@ details[open] > summary { margin-bottom: 8px; }
       (partMin.part < 85 ? '<li><b>Participação:</b> ' + ETAPA[partMin.etapa] + ' teve ' + pct(partMin.part) + ' de participação em 2025. Abaixo de 80% a escola fica sem resultado divulgado (Portaria Inep nº 435/2025, art. 22).</li>' : '') +
       '</ul></div>';
 
+
+    // perfil e meta de referência por etapa e componente
+    var pm = PERFIL[perfilDe(maior)], perfis = {};
+    atual.forEach(function (r) { perfis[perfilDe(r)] = 1; });
+    h += '<h3>Perfil da escola e meta de referência</h3>' +
+      '<p class="small muted">O plano muda conforme o ponto de partida. Nas escolas da URE, entre 2023 e 2025, quem partiu de um percentual mais alto no Adequado e Avançado ganhou menos pontos percentuais, sobretudo no 5º ano. Por isso a meta de referência de cada escola vem do que escolas de patamar parecido conseguiram: o ganho mediano e o ganho das 25% que mais avançaram.</p>' +
+      '<div class="tablewrap"><table><thead><tr><th class="l" style="min-width:0">Etapa e componente</th><th class="l">Perfil</th><th>Adequado e Avançado em 2025</th><th>Ganho mediano de quem partiu desse patamar</th><th>Ganho das 25% que mais avançaram</th><th>Meta de referência para 2027</th><th>Estudantes a mais no Adequado</th></tr></thead><tbody>' +
+      atual.map(function (r) {
+        var rf = referencia(r), alvo = rf ? Math.min(100, r.adeq + Math.max(rf.q75, rf.med, 0)) : null;
+        return '<tr><td class="l" style="min-width:0">' + rot(r) + '</td><td class="l">' + PERFIL[perfilDe(r)].nome + '</td><td class="num">' + pct(r.adeq) + '</td>' +
+          (rf ? '<td class="num">' + sinal(rf.med, ' p.p.') + '</td><td class="num">' + sinal(rf.q75, ' p.p.') + '</td><td class="num"><b>' + pct(alvo) + '</b></td><td class="num">' + Math.ceil((alvo - r.adeq) * r.pres / 100) + '</td>'
+            : '<td colspan="4" class="l muted">sem escolas suficientes para comparar</td>') + '</tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="small muted">A meta de referência soma ao resultado de 2025 o ganho das 25% que mais avançaram entre as escolas de patamar parecido. É um marco de dois anos, alcançado por escolas reais da URE, e não substitui a meta final de nenhum estudante fora do Adequado. A comparação usa as escolas com resultado em 2023 e em 2025, divididas em três grupos pelo ponto de partida. Parte da diferença entre os grupos é oscilação natural: escolas com resultado muito baixo ou muito alto em uma edição tendem a se aproximar da média na seguinte.</p>' +
+      '<div class="plano">' + Object.keys(perfis).map(function (k) { return '<p><b>' + PERFIL[k].nome + '.</b> ' + PERFIL[k].desc + '</p>'; }).join('') + '</div>';
     // agentes
     var tl = []; ['5EF', '9EF', '3EM'].forEach(function (et) { if (atual.some(function (r) { return r.etapa === et; })) tl.push({ '5EF': '5º ano', '9EF': '9º ano', '3EM': '3ª série do Ensino Médio' }[et]); });
     var turmas = tl.join(', ');
@@ -813,6 +882,7 @@ details[open] > summary { margin-bottom: 8px; }
         'Informar à vice-direção, no mesmo dia, as faltas recorrentes das turmas avaliadas, para a busca ativa.',
         'Apoiar a movimentação das turmas nos dias de atividade em estações e de avaliação.']]
     ];
+    ag.forEach(function (a, i) { a[1].unshift('<b>Neste perfil (' + pm.nome + ', em ' + rot(maior) + '):</b> ' + pm.ag[i]); });
     h += '<h3>Foco de cada agente</h3><div class="agentes">' + ag.map(function (a) {
       return '<div class="agente"><b>' + a[0] + '</b><ul>' + a[1].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
     }).join('') + '</div>';
