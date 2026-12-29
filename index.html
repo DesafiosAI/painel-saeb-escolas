@@ -164,6 +164,7 @@ details[open] > summary { margin-bottom: 8px; }
     <a href="#geral" id="tab-geral">Visão geral</a>
     <a href="#prioridades" id="tab-prio">Prioridades</a>
     <a href="#escola" id="tab-escola">Escola</a>
+    <a href="#matrizes" id="tab-matriz">Matrizes de referência</a>
   </nav>
 
   <div class="controls" id="filtros">
@@ -183,6 +184,7 @@ details[open] > summary { margin-bottom: 8px; }
   <main id="view-geral" style="display:flex;flex-direction:column;gap:16px">
     <p id="g-frase"></p>
     <div class="tiles" id="g-tiles"></div>
+    <p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do Saeb, a mesma em que a média da escola é expressa.</p>
 
     <div class="grid2">
       <section class="card">
@@ -202,6 +204,7 @@ details[open] > summary { margin-bottom: 8px; }
       <h3 id="g-tab-titulo">Escolas</h3>
       <p class="small muted">Clique no título de uma coluna para ordenar e no nome da escola para abrir a página dela. As variações comparam com a edição anterior em que a escola teve resultado.</p>
       <div class="tablewrap"><table id="g-table"><thead></thead><tbody></tbody></table></div>
+      <p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do Saeb, a mesma em que a média da escola é expressa.</p>
     </section>
   </main>
 
@@ -213,6 +216,7 @@ details[open] > summary { margin-bottom: 8px; }
       <p class="small muted">Na horizontal, o percentual no Adequado e Avançado na edição escolhida. Na vertical, a variação em pontos percentuais desde a edição anterior da escola. As linhas tracejadas marcam o percentual da URE e a variação zero. Toque em um ponto para abrir a escola.</p>
       <div class="chart" id="p-quad"></div>
       <div class="legend" id="p-quad-cont"></div>
+      <p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do Saeb, a mesma em que a média da escola é expressa.</p>
     </section>
     <section class="card">
       <h3 id="p-tab-titulo">Fila de prioridade</h3>
@@ -223,6 +227,7 @@ details[open] > summary { margin-bottom: 8px; }
       <p class="small muted">A simulação soma ao percentual de Adequado e Avançado a parcela escolhida da zona de fronteira. Abaixo do Básico é o nível mais distante do Adequado na classificação do SARESP. As contagens de estudantes são estimativas. Participação abaixo de 85% aparece com alerta, porque abaixo de 80% a escola fica sem resultado.</p>
       <div class="legend"><span><i class="k-adeq"></i>Adequado e Avançado na edição</span><span><i class="k-front"></i>Ganho simulado</span></div>
       <div class="tablewrap"><table id="p-table"><thead></thead><tbody></tbody></table></div>
+      <p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do Saeb, a mesma em que a média da escola é expressa.</p>
     </section>
     <section class="card">
       <h3>Escolas que perderam o resultado nesta etapa</h3>
@@ -239,11 +244,16 @@ details[open] > summary { margin-bottom: 8px; }
     <div id="e-corpo" style="display:flex;flex-direction:column;gap:16px"></div>
   </main>
 
+  <main id="view-matriz" hidden style="display:flex;flex-direction:column;gap:16px">
+    <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Matrizes de referência do Saeb</h2><p>As matrizes de referência do Saeb listam os descritores, isto é, as habilidades que os itens da prova avaliam, organizados por tópico (Língua Portuguesa) ou tema (Matemática). O texto abaixo é o das matrizes de Língua Portuguesa e de Matemática publicadas pelo Inep, com a grafia original. A matriz diz o que a prova avalia; a escala de proficiência, mostrada na página de cada escola, descreve o que os estudantes de cada nível demonstram saber. A matriz não é o currículo: é um recorte dele para fins de avaliação.</p><p class="small muted">Fonte: Inep, <a href="https://download.inep.gov.br/educacao_basica/prova_brasil_saeb/menu_do_professor/o_que_cai_nas_provas/Matriz_de_Referencia_de_Lingua_Portuguesa.pdf">Matriz de Referência de Língua Portuguesa do Saeb</a> e <a href="https://download.inep.gov.br/educacao_basica/prova_brasil_saeb/menu_do_professor/o_que_cai_nas_provas/Matriz_de_Referencia_de_Matematica.pdf">Matriz de Referência de Matemática do Saeb</a>, consultadas em 29/12/2026. O Inep também publicou matrizes alinhadas à BNCC, que não estão reproduzidas aqui.</p><div id="m-corpo"></div></section>
+  </main>
+
   <section class="card notes">
     <h3>Como ler este painel</h3>
     <ul class="small">
       <li><b>Fonte.</b> Consulta pública do Boletim da Escola no <a href="https://saeb.inep.gov.br/saeb/">Sistema Saeb do Inep</a>, resultados finais, coletados em 28/12/2026. As médias de 2025 foram conferidas com as planilhas do Ideb 2025 por escola publicadas pelo Inep.</li>
       <li><b>Níveis.</b> Abaixo do Básico, Básico, Adequado e Avançado seguem a classificação do SARESP (Secretaria da Educação do Estado de São Paulo, Sumário Executivo do SARESP 2019), que usa a mesma escala de proficiência do Saeb. Em Língua Portuguesa, Básico, Adequado e Avançado começam em 150, 200 e 250 pontos no 5º ano, em 200, 275 e 325 no 9º ano e em 250, 300 e 375 na 3ª série do Ensino Médio. Em Matemática, em 175, 225 e 275, em 225, 300 e 350 e em 275, 350 e 400. O Inep divulga a distribuição por nível da escala, mas não adota essa classificação. Ela foi aplicada aqui aos resultados do Saeb.</li>
+      <li><b>p.p. e pts.</b> A abreviação p.p. significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. A abreviação pts significa pontos da escala de proficiência do Saeb, a mesma em que a média da escola é expressa.</li>
       <li><b>Zona de fronteira.</b> Parte do Básico formada pelo nível da escala imediatamente anterior ao Adequado, isto é, os 25 pontos anteriores a ele.</li>
       <li><b>Alunos na fronteira.</b> Estimativa: percentual do nível multiplicado pelo número de presentes. O boletim não divulga contagem de alunos por nível.</li>
       <li><b>URE.</b> Os percentuais da regional são médias das escolas ponderadas pelo número de estudantes presentes. Não incluem escolas sem resultado divulgado.</li>
@@ -259,6 +269,7 @@ details[open] > summary { margin-bottom: 8px; }
 </div>
 
 <script src="dados.js"></script>
+<script src="matriz.js"></script>
 <script>
 (function () {
   'use strict';
@@ -838,7 +849,7 @@ details[open] > summary { margin-bottom: 8px; }
     if (!cod || !nome[cod]) { box.innerHTML = '<p class="muted">Escolha uma escola na lista acima.</p>'; return; }
     $('sel-escola').value = cod;
     var meus = rows.filter(function (r) { return r.cod === cod; });
-    var h = '<div><h2>' + esc(nome[cod]) + '</h2><p class="muted small">Código Inep ' + cod + '</p><p class="no-print"><a href="#" id="vai-plano">Ir para o plano de ação da escola</a></p></div>';
+    var h = '<div><h2>' + esc(nome[cod]) + '</h2><p class="muted small">Código Inep ' + cod + '</p><p class="no-print"><a href="#" id="vai-plano">Ir para o plano de ação da escola</a></p><p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do Saeb, a mesma em que a média da escola é expressa.</p></div>';
     if (!meus.length) {
       h += '<section class="card"><p>Esta unidade consta no cadastro da URE, mas não tem resultado no Saeb em 2021, 2023 ou 2025. O Boletim da Escola do Inep não retorna dados para o código ' + cod + '.</p></section>';
       box.innerHTML = h; return;
@@ -862,18 +873,34 @@ details[open] > summary { margin-bottom: 8px; }
   }
 
   window.addEventListener('beforeprint', function () { document.querySelectorAll('#plano-acao details').forEach(function (d) { d.open = true; }); });
+
+  // ---------- matrizes de referência ----------
+  function matrizHtml(abre) {
+    var MZ = window.MATRIZ; if (!MZ) return '';
+    var et = { '5EF': '5º ano do Ensino Fundamental', '9EF': '9º ano do Ensino Fundamental', '3EM': '3ª série do Ensino Médio' }, cp = { LP: 'Língua Portuguesa', MT: 'Matemática' }, h = '';
+    ['5EF', '9EF', '3EM'].forEach(function (e) { ['LP', 'MT'].forEach(function (c) {
+      var n = 0; MZ[e][c].forEach(function (t) { n += t[1].length; });
+      h += '<details class="hab"' + (abre === e + c ? ' open' : '') + '><summary><b>' + cp[c] + ', ' + et[e] + '</b> <span class="muted">· ' + n + ' descritores</span></summary>';
+      MZ[e][c].forEach(function (t, i) {
+        h += '<p class="eixo">' + ['I', 'II', 'III', 'IV', 'V', 'VI'][i] + '. ' + t[0] + '</p><ul>' + t[1].map(function (d) { return '<li><b>' + d[0] + '</b> ' + d[1] + '</li>'; }).join('') + '</ul>';
+      });
+      h += '</details>';
+    }); });
+    return h;
+  }
   // ---------- rotas ----------
   function rota() {
     var hsh = location.hash.replace('#', ''), m = /^escola-(\d+)$/.exec(hsh);
     var naEscola = !!m || hsh === 'escola';
     if (m) state.escola = +m[1];
     if (naEscola && !state.escola) state.escola = D.escolas[0][0];
-    state.view = naEscola ? 'escola' : hsh === 'prioridades' ? 'prio' : 'geral';
-    [['geral', 'view-geral', 'tab-geral'], ['prio', 'view-prio', 'tab-prio'], ['escola', 'view-escola', 'tab-escola']].forEach(function (v) {
+    state.view = naEscola ? 'escola' : hsh === 'prioridades' ? 'prio' : hsh === 'matrizes' ? 'matriz' : 'geral';
+    [['geral', 'view-geral', 'tab-geral'], ['prio', 'view-prio', 'tab-prio'], ['escola', 'view-escola', 'tab-escola'], ['matriz', 'view-matriz', 'tab-matriz']].forEach(function (v) {
       $(v[1]).hidden = state.view !== v[0];
       if (state.view === v[0]) $(v[2]).setAttribute('aria-current', 'page'); else $(v[2]).removeAttribute('aria-current');
     });
-    $('filtros').hidden = naEscola;
+    $('filtros').hidden = naEscola || state.view === 'matriz';
+    if (state.view === 'matriz') { if (!$('m-corpo').innerHTML) $('m-corpo').innerHTML = matrizHtml(); window.scrollTo(0, 0); return; }
     $('tab-escola').setAttribute('href', state.escola ? '#escola-' + state.escola : '#escola');
     hideTip();
     if (naEscola) { if (!$('sel-escola').querySelector('option[value="' + state.escola + '"]')) { $('busca').value = ''; fillEscolas(''); } renderEscola(); window.scrollTo(0, 0); }
