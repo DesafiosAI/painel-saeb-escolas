@@ -122,6 +122,19 @@ td a { text-decoration: none; font-weight: 500; }
 td a:hover { text-decoration: underline; }
 details summary { cursor: pointer; color: var(--accent); font-size: 13.5px; }
 details[open] > summary { margin-bottom: 8px; }
+.agentes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.agente { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13.5px; }
+.agente ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+#plano-acao { display: flex; flex-direction: column; gap: 12px; }
+#plano-acao h3 { margin-top: 6px; }
+.btn-print { font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--accent); cursor: pointer; }
+@media print {
+  .tabs, .controls, #filtros, .notes, .no-print, .btn-print, #tip { display: none !important; }
+  #e-corpo > *:not(#plano-acao):not(:first-child) { display: none !important; }
+  #plano-acao details > *:not(summary) { display: block; }
+  #plano-acao { border: 0; padding: 0; }
+  .agente, details.nivel { break-inside: avoid; }
+}
 .plano { background: var(--wash); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
 .plano ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .plano table { font-size: 13px; }
@@ -237,6 +250,7 @@ details[open] > summary { margin-bottom: 8px; }
       <li><b>Escola sem resultado.</b> Pela Portaria Inep nº 435/2025, art. 22, a escola só tem resultado divulgado com pelo menos 10 estudantes presentes e 80% de participação. Em 2021, poucas escolas tiveram resultado no 9º ano e no Ensino Médio.</li>
       <li><b>Escolas similares.</b> Média do grupo de comparação informado pelo Inep no próprio boletim. O Inse aparece no boletim apenas como nível (de I a VIII), sem valor numérico.</li>
       <li><b>Foco sugerido.</b> Leitura automática por regras fixas, na ordem: Abaixo do Básico de 25% ou mais indica recomposição da base; zona de fronteira de 15% ou mais indica consolidação da fronteira; 70% ou mais no Adequado e Avançado indica manutenção e avanço; nos demais casos, ação combinada. Os limites são deste painel e servem de ponto de partida. A decisão pedagógica é da equipe da escola.</li>
+      <li><b>Plano de ação da escola.</b> Na página de cada escola, o plano é gerado por regras a partir do Saeb 2025. As contagens de estudantes por faixa são estimativas. As habilidades de cada passagem de faixa são o texto do Inep para o nível seguinte da escala. O foco de cada agente e as atividades são sugestões deste painel, não norma da Secretaria.</li>
       <li><b>Habilidades por nível.</b> Na página de cada escola, a descrição do que os estudantes de cada nível provavelmente sabem fazer é o texto do Inep para a escala de proficiência do Saeb. Ela descreve o nível, não os estudantes da escola individualmente.</li>
       <li>O boletim não traz resultado por turma nem por estudante.</li>
     </ul>
@@ -689,6 +703,134 @@ details[open] > summary { margin-bottom: 8px; }
     }
     return h + '</details>';
   }
+  // ---------- plano de ação da escola ----------
+  var PASSAGEM = ['Do Abaixo do Básico ao Básico', 'Dentro do Básico, até a zona de fronteira', 'Da zona de fronteira ao Adequado', 'Do Adequado ao Avançado'];
+  var ATIV = {
+    '5EF': {
+      LP: [['Caça ao tesouro textual', 'Pistas escondidas em contos curtos e receitas copiados na lousa ou em folhas. O trio só avança quando aponta no texto a informação pedida.'],
+        ['Dominó de causa e consequência', 'Peças de papel: metade com a causa, metade com a consequência, tiradas de tirinhas e contos lidos em aula. Quem encaixa lê a frase com “porque” ou “por isso”.'],
+        ['Redação de jornal', 'Duplas recebem duas notícias curtas e criam uma manchete que sirva às duas. Fecha com um show de piadas em que o grupo explica onde está a graça.'],
+        ['Tribunal do fato ou opinião', 'Um grupo lê trechos, a turma levanta a mão ou um cartão para fato ou opinião e justifica com o texto.']],
+      MT: [['Mercadinho', 'Moedas de papel e tabela de preços na lousa. O grupo paga valores exatos de formas diferentes. Depois, batalha naval em malha quadriculada desenhada no caderno.'],
+        ['Agenda do dia', 'Relógios de papel com ponteiros de tachinha. O grupo monta a rotina de um personagem e calcula quanto dura cada atividade.'],
+        ['Loteamento', 'Em papel quadriculado, as equipes desenham terrenos retangulares e calculam a área. Depois recortam planificações e testam quais fecham um cubo.'],
+        ['Feira de descontos', 'Etiquetas com 25% de desconto para calcular de cabeça (metade da metade) e gráfico de setores feito com a votação da própria turma.']]
+    },
+    '9EF': {
+      LP: [['Detetive da charge', 'Uma charge desenhada na lousa ou projetada. O grupo diz o assunto e aponta o elemento do desenho que comprova. Em seguida, perguntas de localização em uma crônica curta.'],
+        ['Quem é ele?', 'Texto copiado em cartaz. Com barbante ou setas, o grupo liga cada pronome ao seu referente e identifica causa e consequência.'],
+        ['Debate em duas cadeiras', 'A partir de uma enquete da própria turma, duas cadeiras defendem opiniões opostas. A regra é citar a fala antes de argumentar.'],
+        ['Batalha de argumentos', 'Em formato de slam, os grupos reescrevem um trecho mudando a pontuação ou a repetição e mostram como o sentido muda.']],
+      MT: [['Pizzaria das frações', 'Círculos de papel em oito fatias. O grupo monta pedidos em fração e registra as vendas em um gráfico de linha no caderno.'],
+        ['Batalha naval cartesiana', 'Plano cartesiano no caderno. Para ganhar o tiro, a dupla calcula o valor de uma expressão do 1º grau sorteada.'],
+        ['Tradutor de problemas', 'Jogo da memória de papel: um cartão traz a situação e o par traz a equação. Quem vira o par explica a tradução antes de resolver.'],
+        ['Olimpíada de dados', 'Provas rápidas (salto parado, arremesso de bolinha de papel). A turma registra as marcas e o pódio sai da média de cada equipe.']]
+    },
+    '3EM': {
+      LP: [['Playlist comentada', 'Cada estudante traz um verso de uma música que conhece. O grupo acha a conjunção, diz a relação de sentido e testa o que muda ao trocá-la.'],
+        ['Curadoria', 'Textos curtos de gêneros variados colados em um mural. O grupo organiza pela finalidade e justifica cada escolha em uma etiqueta.'],
+        ['Agência de checagem', 'Afirmações sobre uma notícia e uma tabela de dados. O grupo classifica cada uma como confirmada, não confirmada ou distorcida, com o trecho que prova.'],
+        ['Júri simulado de editorial', 'Acusação e defesa disputam qual é a tese de um editorial e quais argumentos a sustentam. O júri decide com base no texto.']],
+      MT: [['Gráfico humano', 'Plano cartesiano marcado no chão com fita ou giz. Cada estudante recebe um x, calcula o y pela lei da função e ocupa o ponto. A turma localiza os zeros e o ponto mais alto.'],
+        ['Escala e sombra', 'Com uma vara de 1 metro e uma trena, o grupo mede sombras e usa a semelhança para achar a altura de um poste. Depois calcula percentuais com dados da própria turma.'],
+        ['Sala de enigmas', 'Envelopes em sequência: cada um abre com os zeros de uma função quadrática, o volume de uma caixa ou uma porcentagem.'],
+        ['Maquetes e monitoria', 'Com papel-cartão, o grupo constrói caixas e pirâmides, calcula diagonais e áreas e confere com a régua. Esses estudantes atuam como monitores das outras estações.']]
+    }
+  };
+  // nível da escala cujas habilidades são o alvo de cada passagem
+  function nivelAlvo(etapa, comp, i) {
+    var n = NIV[etapa][comp], kb = kDe(etapa, n[0]), ka = kDe(etapa, n[1]), kv = kDe(etapa, n[2]);
+    return [kb, ka - 1, ka, kv][i];
+  }
+  function listaHab(etapa, comp, k) {
+    var d = ((D.descricoes[etapa] || {})[comp] || [])[k];
+    if (!d) return '';
+    var itens = d.filter(function (b) { return b[0] === 'li'; }).map(function (b) { return '<li>' + esc(b[1]) + '</li>'; });
+    return itens.length ? '<ul>' + itens.join('') + '</ul>' : '';
+  }
+  function planoEscola(cod, meus) {
+    var atual = [];
+    ['5EF', '9EF', '3EM'].forEach(function (et) { ['LP', 'MT'].forEach(function (c) {
+      var r = meus.filter(function (x) { return x.etapa === et && x.comp === c && x.ano === 2025; })[0];
+      if (r) atual.push(r);
+    }); });
+    if (!atual.length) return '<section class="card" id="plano-acao"><h2>Plano de ação da escola</h2><p>Esta escola não tem resultado no Saeb 2025. O plano depende das avaliações da rede até a próxima edição.</p></section>';
+    var est = function (r, i) { return Math.round(G(r)[i] * r.pres / 100); };
+    var fora = function (r) { return est(r, 0) + est(r, 1) + est(r, 2); };
+    var rot = function (r) { return ETAPA[r.etapa] + ', ' + COMP[r.comp]; };
+    var maior = atual.slice().sort(function (a, b) { return fora(b) - fora(a); })[0];
+    var rapido = atual.slice().sort(function (a, b) { return est(b, 2) - est(a, 2); })[0];
+    var base = atual.slice().sort(function (a, b) { return G(b)[0] - G(a)[0]; })[0];
+    var partMin = atual.slice().sort(function (a, b) { return a.part - b.part; })[0];
+    var h = '<section class="card" id="plano-acao"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h2>Plano de ação da escola</h2><button type="button" class="btn-print" onclick="window.print()">Imprimir esta página</button></div>' +
+      '<p><b>Meta: nenhum estudante fora do Adequado.</b> O caminho é mover cada estudante uma faixa por vez. O quadro mostra quantos estudantes a escola tinha em cada faixa no Saeb 2025. São estimativas: percentual da faixa multiplicado pelo número de presentes.</p>' +
+      '<div class="tablewrap"><table><thead><tr><th class="l" style="min-width:0">Etapa e componente</th><th>Presentes</th><th>Abaixo do Básico</th><th>Básico</th><th>Zona de fronteira</th><th>Fora do Adequado</th><th>Adequado</th><th>Avançado</th></tr></thead><tbody>' +
+      atual.map(function (r) { return '<tr><td class="l" style="min-width:0">' + rot(r) + '</td><td class="num">' + f0(r.pres) + '</td><td class="num">' + est(r, 0) + '</td><td class="num">' + est(r, 1) + '</td><td class="num">' + est(r, 2) + '</td><td class="num"><b>' + fora(r) + '</b> (' + pct(100 - r.adeq) + ')</td><td class="num">' + est(r, 3) + '</td><td class="num">' + est(r, 4) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' +
+      '<div class="plano"><p><b>Por onde começar nesta escola.</b></p><ul>' +
+      '<li><b>Maior volume:</b> ' + rot(maior) + ', com cerca de ' + fora(maior) + ' estudantes fora do Adequado.</li>' +
+      (est(rapido, 2) > 0 ? '<li><b>Ganho mais rápido:</b> ' + rot(rapido) + ', com cerca de ' + est(rapido, 2) + ' estudantes na zona de fronteira, a menos de 25 pontos do Adequado.</li>' : '') +
+      (G(base)[0] >= 25 ? '<li><b>Recomposição:</b> ' + rot(base) + ' tem ' + pct(G(base)[0]) + ' dos estudantes Abaixo do Básico. Esse grupo precisa de tempo próprio na grade, não só de reforço eventual.</li>' : '') +
+      (partMin.part < 85 ? '<li><b>Participação:</b> ' + ETAPA[partMin.etapa] + ' teve ' + pct(partMin.part) + ' de participação em 2025. Abaixo de 80% a escola fica sem resultado divulgado (Portaria Inep nº 435/2025, art. 22).</li>' : '') +
+      '</ul></div>';
+
+    // agentes
+    var tl = []; ['5EF', '9EF', '3EM'].forEach(function (et) { if (atual.some(function (r) { return r.etapa === et; })) tl.push({ '5EF': '5º ano', '9EF': '9º ano', '3EM': '3ª série do Ensino Médio' }[et]); });
+    var turmas = tl.join(', ');
+    var ag = [
+      ['Diretor', ['Assumir a meta diante da comunidade escolar e traduzi-la em número de estudantes por faixa, a partir do quadro acima.',
+        'Proteger o tempo de aula de Língua Portuguesa e Matemática nas turmas avaliadas e garantir professor em todas as aulas.',
+        'Reservar o horário coletivo para o planejamento das atividades por faixa e acompanhar, uma vez por mês, a evidência trazida pela coordenação.',
+        'Prioridade indicada pelos dados: ' + rot(maior) + '.']],
+      ['Vice-diretor', ['Cuidar da frequência: acompanhar as faltas das turmas avaliadas (' + turmas + ') toda semana e acionar a busca ativa com as famílias.',
+        'Organizar espaços e horários para os agrupamentos por faixa (salas, pátio, biblioteca) e o material de baixo custo das atividades.',
+        'Coordenar o trabalho dos AOEs, dos monitores de sala e do grêmio neste plano.' + (partMin.part < 85 ? ' A participação de ' + pct(partMin.part) + ' no ' + ETAPA[partMin.etapa] + ' pede um plano específico para o dia da prova.' : '')]],
+      ['Coordenadores', ['Escolher com os professores uma habilidade por ciclo de quatro semanas para cada passagem de faixa, usando a lista da seção de professores abaixo.',
+        'Formar os agrupamentos de estudantes com base nas avaliações da rede e no acompanhamento dos professores. O Saeb informa quantos estão em cada faixa, não quem são.',
+        'Observar aulas com foco na atividade combinada e dar devolutiva no mesmo dia: um ponto a manter e um a ajustar.',
+        'Fechar cada ciclo com um item curto de verificação por turma e registrar o percentual de acerto.']],
+      ['Alunos monitores de sala', ['Atuar como monitores nas estações: explicar a regra da atividade, apoiar o colega que travou e avisar o professor quando o grupo terminou.',
+        'Ajudar a organizar a sala em trios ou grupos em menos de três minutos, para a atividade caber na aula.',
+        'Registrar no placar da turma o que cada grupo concluiu. A monitoria é rotativa e também é aprendizagem: quem explica consolida.']],
+      ['Alunos gremistas', ['Fazer a campanha da meta com linguagem dos estudantes: explicar o que é o Saeb, por que a presença conta e o que a escola ganha.',
+        'Organizar os eventos que dão sentido às atividades: olimpíada de dados, slam de argumentos, feira de matemática, clube de leitura.',
+        'Levar à direção o retorno dos estudantes sobre o que está funcionando nas aulas.']],
+      ['Alunos em geral', ['Conhecer a própria meta: saber qual habilidade está trabalhando no ciclo e o que falta para o próximo passo.',
+        'Estar presente. Cada falta é uma atividade do ciclo que não volta, e a presença no dia da prova conta para a escola ter resultado.',
+        'Participar do grupo: explicar para o colega, pedir ajuda ao monitor e registrar o que aprendeu no fim de cada atividade.']],
+      ['AOEs', ['Acompanhar a entrada e os corredores para que as aulas de Língua Portuguesa e Matemática comecem no horário e sem estudantes fora da sala.',
+        'Informar à vice-direção, no mesmo dia, as faltas recorrentes das turmas avaliadas, para a busca ativa.',
+        'Apoiar a movimentação das turmas nos dias de atividade em estações e de avaliação.']]
+    ];
+    h += '<h3>Foco de cada agente</h3><div class="agentes">' + ag.map(function (a) {
+      return '<div class="agente"><b>' + a[0] + '</b><ul>' + a[1].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
+    }).join('') + '</div>';
+
+    // professores
+    h += '<h3>Professores: habilidades para cada passagem de faixa</h3>' +
+      '<p class="small muted">As habilidades são o texto do Inep para o nível da escala que o estudante precisa alcançar. As atividades são sugestões deste painel, pensadas para sala numerosa e poucos recursos. A passagem com mais estudantes em cada componente vem aberta.</p>';
+    atual.forEach(function (r) {
+      var q = [est(r, 0), est(r, 1), est(r, 2), est(r, 3)], top = q.indexOf(Math.max.apply(null, q.slice(0, 3)));
+      h += '<details class="hab"' + (r === maior ? ' open' : '') + '><summary><b>' + rot(r) + '</b></summary>';
+      PASSAGEM.forEach(function (p, i) {
+        var k = nivelAlvo(r.etapa, r.comp, i), a = ATIV[r.etapa][r.comp][i];
+        h += '<details class="nivel"' + (i === top ? ' open' : '') + '><summary><b>' + p + '</b><span class="muted"> · cerca de ' + q[i] + ' estudante' + (q[i] === 1 ? '' : 's') + ' · habilidades do nível ' + k + '</span></summary>' +
+          listaHab(r.etapa, r.comp, k) +
+          '<p><b>Atividade sugerida: ' + a[0] + '.</b> ' + a[1] + '</p></details>';
+      });
+      h += '</details>';
+    });
+    h += '<div class="plano"><p><b>Como fazer em sala numerosa, com estudantes desinteressados e poucos recursos.</b></p><ul>' +
+      '<li><b>Trios fixos por ciclo.</b> Um estudante mais avançado, um intermediário e um que precisa de apoio. O trio reduz a fila de dúvidas no professor e dá papel a todos.</li>' +
+      '<li><b>Rotação em quatro cantos.</b> A sala vira quatro estações, uma por passagem de faixa. O professor fica na estação que mais precisa dele e os monitores cuidam das outras.</li>' +
+      '<li><b>Blocos de 15 minutos.</b> Atividade curta, com começo, desafio e fechamento. O estudante desinteressado responde melhor a uma tarefa que termina logo e tem resultado visível.</li>' +
+      '<li><b>Resposta de todos ao mesmo tempo.</b> Cartões A, B, C e D de papel ou dedos levantados. O professor vê em segundos quem errou e os colegas discutem em dupla antes de responder de novo.</li>' +
+      '<li><b>Placar por equipe, não por estudante.</b> A competição entre equipes mobiliza sem expor quem está nas faixas iniciais.</li>' +
+      '<li><b>Tema da própria turma.</b> Enquetes, músicas, preços e medidas trazidos pelos estudantes substituem material impresso e aumentam o interesse.</li>' +
+      '<li><b>Bilhete de saída.</b> Um item curto no fim da aula, respondido em um pedaço de papel. É a evidência do ciclo e custa quase nada.</li></ul></div>' +
+      '<p class="small muted">Plano gerado por regras a partir dos resultados públicos do Saeb 2025. O foco de cada agente é sugestão deste painel e não substitui as atribuições formais de cada função. A decisão é da equipe da escola.</p></section>';
+    return h;
+  }
   function mini(lab, val, sub) { return '<div class="mini"><div class="lab">' + lab + '</div><div class="val num">' + val + '</div><div class="sub">' + sub + '</div></div>'; }
 
   function renderEscola() {
@@ -696,7 +838,7 @@ details[open] > summary { margin-bottom: 8px; }
     if (!cod || !nome[cod]) { box.innerHTML = '<p class="muted">Escolha uma escola na lista acima.</p>'; return; }
     $('sel-escola').value = cod;
     var meus = rows.filter(function (r) { return r.cod === cod; });
-    var h = '<div><h2>' + esc(nome[cod]) + '</h2><p class="muted small">Código Inep ' + cod + '</p></div>';
+    var h = '<div><h2>' + esc(nome[cod]) + '</h2><p class="muted small">Código Inep ' + cod + '</p><p class="no-print"><a href="#" id="vai-plano">Ir para o plano de ação da escola</a></p></div>';
     if (!meus.length) {
       h += '<section class="card"><p>Esta unidade consta no cadastro da URE, mas não tem resultado no Saeb em 2021, 2023 ou 2025. O Boletim da Escola do Inep não retorna dados para o código ' + cod + '.</p></section>';
       box.innerHTML = h; return;
@@ -713,10 +855,13 @@ details[open] > summary { margin-bottom: 8px; }
       });
       h += '</tbody></table></div></section>';
     });
+    h += planoEscola(cod, meus);
     box.innerHTML = h;
+    var vp = $('vai-plano'); if (vp) vp.addEventListener('click', function (ev) { ev.preventDefault(); var el = $('plano-acao'); if (el) el.scrollIntoView({ behavior: 'smooth' }); });
     bindTips(box);
   }
 
+  window.addEventListener('beforeprint', function () { document.querySelectorAll('#plano-acao details').forEach(function (d) { d.open = true; }); });
   // ---------- rotas ----------
   function rota() {
     var hsh = location.hash.replace('#', ''), m = /^escola-(\d+)$/.exec(hsh);
