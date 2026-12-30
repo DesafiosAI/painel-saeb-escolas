@@ -4,7 +4,9 @@ Página de consulta dos resultados do Saeb 2021, 2023 e 2025 e do SARESP 2024 e 
 
 - `index.html`: a página (visão geral, prioridades e uma página por escola).
 - `dados.js` e `matriz.js`: dados e matrizes do Saeb.
-- `dados-saresp.js` e `escola-saresp.js`: dados e aba do SARESP.
+- `dados-saresp.js`, `matriz-saresp.js` e `escola-saresp.js`: dados, matriz e telas do SARESP.
+
+Visão geral e prioridades: `#geral` e `#prioridades` (Saeb), `#geral-saresp` e `#prioridades-saresp` (SARESP).
 
 Endereços por escola: `#escola-INEP` (Saeb), `#saresp-INEP` (SARESP) e `#plano-INEP` (plano de ação).
 

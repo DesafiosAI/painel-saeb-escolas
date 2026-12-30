@@ -57,7 +57,7 @@ a { color: var(--accent); }
 .small { font-size: 13px; }
 .num { font-variant-numeric: tabular-nums; }
 header.top { display: flex; flex-direction: column; gap: 6px; }
-nav.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+nav.tabs { display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid var(--line); }
 nav.tabs a { flex: none; padding: 8px 14px; text-decoration: none; color: var(--ink-2); font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
 .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; }
@@ -66,6 +66,7 @@ nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--
 .seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 8px; overflow: hidden; background: var(--surface); }
 .seg button { font: 500 14px var(--body); padding: 7px 12px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--line); }
+.seg button[hidden] + button { border-left: 0; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
 select, input[type="search"] { font: 400 14px var(--body); padding: 7px 10px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); color: var(--ink); max-width: 100%; }
 button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible, th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -134,10 +135,15 @@ details[open] > summary { margin-bottom: 8px; }
 .provas b { font: 600 18px/1.2 var(--display); } .provas span { font-size: 12.5px; color: var(--ink-2); }
 .provas a:hover { border-color: var(--accent); }
 .provas a[aria-current] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--wash); } .provas a[aria-current] b { color: var(--accent); }
+body[data-av="saeb"] [data-so]:not([data-so~="saeb"]), body[data-av="saresp"] [data-so]:not([data-so~="saresp"]), body[data-av="plano"] [data-so]:not([data-so~="plano"]) { display: none !important; }
+.barra-av { display: flex; flex-direction: column; gap: 6px; } .barra-av > p { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+.provas.dois { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 740px; }
+.provas a[aria-current] { background: var(--accent); border-color: var(--accent); } .provas a[aria-current] b, .provas a[aria-current] span { color: var(--surface); }
+.link-matriz { font-size: 14px; }
 .selo { display: inline-block; font-size: 12.5px; padding: 1px 9px; border: 1px solid var(--axis); border-radius: 10px; margin-right: 6px; }
 @media (max-width: 480px) { .provas a { padding: 8px 9px; } .provas b { font-size: 16px; } .provas span { font-size: 12px; } }
 @media print {
-  .provas { display: none !important; }
+  .barra-av { display: none !important; }
   .tabs, .controls, #filtros, .notes, .no-print, .btn-print, #tip { display: none !important; }
   #e-corpo > *:not(#plano-acao):not(:first-child) { display: none !important; }
   #plano-acao details > *:not(summary) { display: block; }
@@ -166,34 +172,35 @@ details[open] > summary { margin-bottom: 8px; }
 <div class="wrap" id="wrap">
   <header class="top">
     <h1>Saeb e SARESP por escola</h1>
-    <p class="muted">Resultados das escolas estaduais da URE no Saeb (2021, 2023 e 2025) e no SARESP (2024 e 2025). A página de cada escola separa as duas avaliações em abas.</p>
+    <p class="muted">Resultados das escolas estaduais da URE no Saeb (2021, 2023 e 2025) e no SARESP (2024 e 2025). São provas diferentes e aparecem sempre em separado.</p>
   </header>
 
-  <nav class="tabs" aria-label="Seções">
-    <a href="#geral" id="tab-geral">Visão geral do Saeb</a>
-    <a href="#prioridades" id="tab-prio">Prioridades no Saeb</a>
-    <a href="#escola" id="tab-escola">Escola</a>
-    <a href="#matrizes" id="tab-matriz">Matrizes do Saeb</a>
+  <div class="barra-av"><p id="av-rot">Escolha a avaliação. Tudo abaixo mostra só a que estiver marcada.</p><nav class="provas dois" id="provas" aria-label="Avaliação"></nav></div>
+
+  <nav class="tabs" aria-label="Seções" id="secoes">
+    <a href="#geral" id="tab-geral">Visão geral</a>
+    <a href="#prioridades" id="tab-prio">Prioridades</a>
+    <a href="#escola" id="tab-escola">Por escola</a>
   </nav>
 
   <div class="controls" id="filtros">
       <div class="field"><span>Etapa</span>
         <div class="seg" id="seg-etapa" role="group" aria-label="Etapa">
-          <button type="button" data-v="5EF">5º ano EF</button><button type="button" data-v="9EF">9º ano EF</button><button type="button" data-v="3EM">Ensino Médio</button>
+          <button type="button" data-v="2EF">2º ano EF</button><button type="button" data-v="5EF">5º ano EF</button><button type="button" data-v="9EF">9º ano EF</button><button type="button" data-v="3EM">Ensino Médio</button>
         </div></div>
       <div class="field"><span>Componente</span>
         <div class="seg" id="seg-comp" role="group" aria-label="Componente">
           <button type="button" data-v="LP">Língua Portuguesa</button><button type="button" data-v="MT">Matemática</button>
         </div></div>
       <label class="field"><span>Edição</span>
-        <select id="sel-ano"><option value="2025">2025</option><option value="2023">2023</option><option value="2021">2021</option></select></label>
+        <select id="sel-ano"></select></label>
     </div>
 
   <!-- VISÃO GERAL -->
   <main id="view-geral" style="display:flex;flex-direction:column;gap:16px">
     <p id="g-frase"></p>
     <div class="tiles" id="g-tiles"></div>
-    <p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do Saeb, a mesma em que a média da escola é expressa.</p>
+    <p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do <span data-so="saeb">Saeb</span><span data-so="saresp">SARESP</span>, a mesma em que a média da escola é expressa.</p>
 
     <div class="grid2">
       <section class="card">
@@ -203,7 +210,7 @@ details[open] > summary { margin-bottom: 8px; }
         <p class="small muted" id="g-stack-nota"></p>
       </section>
       <section class="card">
-        <h3>Percentual no Adequado e Avançado de cada escola, por nível socioeconômico (Inse)</h3>
+        <h3>Percentual no Adequado e Avançado de cada escola, por nível socioeconômico<span data-so="saresp"> no Saeb</span> (Inse)</h3>
         <p class="small muted">Cada ponto é uma escola. A linha tracejada é o percentual da URE. Toque em um ponto para abrir a escola.</p>
         <div class="chart" id="g-strip"></div>
       </section>
@@ -213,7 +220,7 @@ details[open] > summary { margin-bottom: 8px; }
       <h3 id="g-tab-titulo">Escolas</h3>
       <p class="small muted">Clique no título de uma coluna para ordenar e no nome da escola para abrir a página dela. As variações comparam com a edição anterior em que a escola teve resultado.</p>
       <div class="tablewrap"><table id="g-table"><thead></thead><tbody></tbody></table></div>
-      <p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do Saeb, a mesma em que a média da escola é expressa.</p>
+      <p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do <span data-so="saeb">Saeb</span><span data-so="saresp">SARESP</span>, a mesma em que a média da escola é expressa.</p>
     </section>
   </main>
 
@@ -225,7 +232,7 @@ details[open] > summary { margin-bottom: 8px; }
       <p class="small muted">Na horizontal, o percentual no Adequado e Avançado na edição escolhida. Na vertical, a variação em pontos percentuais desde a edição anterior da escola. As linhas tracejadas marcam o percentual da URE e a variação zero. Toque em um ponto para abrir a escola.</p>
       <div class="chart" id="p-quad"></div>
       <div class="legend" id="p-quad-cont"></div>
-      <p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do Saeb, a mesma em que a média da escola é expressa.</p>
+      <p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do <span data-so="saeb">Saeb</span><span data-so="saresp">SARESP</span>, a mesma em que a média da escola é expressa.</p>
     </section>
     <section class="card">
       <h3 id="p-tab-titulo">Fila de prioridade</h3>
@@ -233,10 +240,11 @@ details[open] > summary { margin-bottom: 8px; }
         <label class="field" style="flex:1 1 260px;max-width:420px"><span>Parcela dos estudantes da zona de fronteira que cruza o corte: <b id="p-share-v">50%</b></span>
           <input type="range" id="p-share" min="0" max="100" step="10" value="50"></label>
       </div>
-      <p class="small muted">A simulação soma ao percentual de Adequado e Avançado a parcela escolhida da zona de fronteira. Abaixo do Básico é o nível mais distante do Adequado na classificação do SARESP. As contagens de estudantes são estimativas. Participação abaixo de 85% aparece com alerta, porque abaixo de 80% a escola fica sem resultado.</p>
+      <p data-so="saeb" class="small muted">A simulação soma ao percentual de Adequado e Avançado a parcela escolhida da zona de fronteira. Abaixo do Básico é o nível mais distante do Adequado na classificação do SARESP. As contagens de estudantes são estimativas. Participação abaixo de 85% aparece com alerta, porque abaixo de 80% a escola fica sem resultado.</p>
+      <p data-so="saresp" class="small muted">A simulação soma ao percentual de Adequado e Avançado a parcela escolhida da zona de fronteira. Abaixo do Básico é o nível mais distante do Adequado na classificação do SARESP. Participação abaixo de 80% aparece com alerta, porque o resultado pode não representar a etapa inteira.</p>
       <div class="legend"><span><i class="k-adeq"></i>Adequado e Avançado na edição</span><span><i class="k-front"></i>Ganho simulado</span></div>
       <div class="tablewrap"><table id="p-table"><thead></thead><tbody></tbody></table></div>
-      <p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do Saeb, a mesma em que a média da escola é expressa.</p>
+      <p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do <span data-so="saeb">Saeb</span><span data-so="saresp">SARESP</span>, a mesma em que a média da escola é expressa.</p>
     </section>
     <section class="card">
       <h3>Escolas que perderam o resultado nesta etapa</h3>
@@ -254,30 +262,37 @@ details[open] > summary { margin-bottom: 8px; }
   </main>
 
   <main id="view-matriz" hidden style="display:flex;flex-direction:column;gap:16px">
-    <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Matrizes de referência do Saeb</h2><p>As matrizes de referência do Saeb listam os descritores, isto é, as habilidades que os itens da prova avaliam, organizados por tópico (Língua Portuguesa) ou tema (Matemática). O texto abaixo é o das matrizes de Língua Portuguesa e de Matemática publicadas pelo Inep, com a grafia original. A matriz diz o que a prova avalia; a escala de proficiência, mostrada na página de cada escola, descreve o que os estudantes de cada nível demonstram saber. A matriz não é o currículo: é um recorte dele para fins de avaliação.</p><p class="small muted">Fonte: Inep, <a href="https://download.inep.gov.br/educacao_basica/prova_brasil_saeb/menu_do_professor/o_que_cai_nas_provas/Matriz_de_Referencia_de_Lingua_Portuguesa.pdf">Matriz de Referência de Língua Portuguesa do Saeb</a> e <a href="https://download.inep.gov.br/educacao_basica/prova_brasil_saeb/menu_do_professor/o_que_cai_nas_provas/Matriz_de_Referencia_de_Matematica.pdf">Matriz de Referência de Matemática do Saeb</a>, consultadas em 29/12/2026. O Inep também publicou matrizes alinhadas à BNCC, que não estão reproduzidas aqui.</p><div id="m-corpo"></div></section>
+    <p><a href="#geral" id="volta-matriz">← Voltar aos resultados</a></p>
+    <section data-so="saeb" class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Matrizes de referência do Saeb</h2><p>As matrizes de referência do Saeb listam os descritores, isto é, as habilidades que os itens da prova avaliam, organizados por tópico (Língua Portuguesa) ou tema (Matemática). O texto abaixo é o das matrizes de Língua Portuguesa e de Matemática publicadas pelo Inep, com a grafia original. A matriz diz o que a prova avalia; a escala de proficiência, mostrada na página de cada escola, descreve o que os estudantes de cada nível demonstram saber. A matriz não é o currículo: é um recorte dele para fins de avaliação.</p><p class="small muted">Fonte: Inep, <a href="https://download.inep.gov.br/educacao_basica/prova_brasil_saeb/menu_do_professor/o_que_cai_nas_provas/Matriz_de_Referencia_de_Lingua_Portuguesa.pdf">Matriz de Referência de Língua Portuguesa do Saeb</a> e <a href="https://download.inep.gov.br/educacao_basica/prova_brasil_saeb/menu_do_professor/o_que_cai_nas_provas/Matriz_de_Referencia_de_Matematica.pdf">Matriz de Referência de Matemática do Saeb</a>, consultadas em 29/12/2026. O Inep também publicou matrizes alinhadas à BNCC, que não estão reproduzidas aqui.</p><div id="m-corpo"></div></section>
+    <section data-so="saresp" class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Matrizes de referência do SARESP</h2><p>As habilidades abaixo são as das <b>Matrizes de Referência para a Avaliação, Documento Básico</b>, do SARESP, publicadas pela Secretaria da Educação do Estado de São Paulo em 2009. O documento fala em 4ª e 8ª série, que correspondem ao 5º e ao 9º ano atuais. A Resolução Seduc nº 109/2025, art. 7º, § 3º, determina que as provas sejam elaboradas com base nas habilidades do Currículo Paulista e na Matriz de Referência para Avaliação. Não houve unificação com a matriz do Saeb: o que as duas avaliações têm em comum no 5º e no 9º ano é a escala de proficiência.</p><p><b>Grupos de competências cognitivas.</b> A sigla ao fim de cada habilidade segue o documento: GI, competências para observar; GII, para realizar; GIII, para compreender.</p><p><b>2º ano.</b> O Documento Básico não traz matriz para o 2º ano. Segundo a <a href="https://saresp.vunesp.com.br/2021/resultadoslp2ef.html">publicação do SARESP 2021</a>, a prova dessa etapa se orientou por habilidades do Currículo Paulista.</p><p class="small muted">Transcrição a partir de <a href="https://fep.if.usp.br/~profis/arquivo/avaliacao/saresp/MR_DocBasico_2019.pdf">cópia do documento oficial mantida pela USP</a> (páginas 33 a 35, 49 a 51, 68, 69 e 80 a 82). Os autores recomendados e as propostas de produção de texto não foram reproduzidos.</p><div id="m-corpo-saresp"></div></section>
   </main>
 
   <section class="card notes">
     <h3>Como ler este painel</h3>
     <ul class="small">
-      <li><b>Duas avaliações, duas abas.</b> Na página de cada escola, o Saeb e o SARESP ficam em abas separadas porque são provas, anos e etapas diferentes. A escala é a mesma no 5º e no 9º ano, mas os percentuais de uma não devem ser lidos como continuação dos da outra. A visão geral, as prioridades e as matrizes deste painel são do Saeb.</li>
-      <li><b>Fonte do Saeb.</b> Consulta pública do Boletim da Escola no <a href="https://saeb.inep.gov.br/saeb/">Sistema Saeb do Inep</a>, resultados finais, coletados em 28/12/2026. As médias de 2025 foram conferidas com as planilhas do Ideb 2025 por escola publicadas pelo Inep.</li>
-      <li><b>Níveis.</b> Abaixo do Básico, Básico, Adequado e Avançado seguem a classificação do SARESP (Secretaria da Educação do Estado de São Paulo, Sumário Executivo do SARESP 2019), que usa a mesma escala de proficiência do Saeb. Em Língua Portuguesa, Básico, Adequado e Avançado começam em 150, 200 e 250 pontos no 5º ano, em 200, 275 e 325 no 9º ano e em 250, 300 e 375 na 3ª série do Ensino Médio. Em Matemática, em 175, 225 e 275, em 225, 300 e 350 e em 275, 350 e 400. O Inep divulga a distribuição por nível da escala, mas não adota essa classificação. Ela foi aplicada aqui aos resultados do Saeb.</li>
-      <li><b>p.p. e pts.</b> A abreviação p.p. significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. A abreviação pts significa pontos da escala de proficiência do Saeb, a mesma em que a média da escola é expressa.</li>
-      <li><b>Zona de fronteira.</b> Parte do Básico formada pelo nível da escala imediatamente anterior ao Adequado, isto é, os 25 pontos anteriores a ele.</li>
-      <li><b>Alunos na fronteira.</b> Estimativa: percentual do nível multiplicado pelo número de presentes. O boletim não divulga contagem de alunos por nível.</li>
-      <li><b>URE.</b> Os percentuais da regional são médias das escolas ponderadas pelo número de estudantes presentes. Não incluem escolas sem resultado divulgado.</li>
-      <li><b>Escola sem resultado.</b> Pela Portaria Inep nº 435/2025, art. 22, a escola só tem resultado divulgado com pelo menos 10 estudantes presentes e 80% de participação. Em 2021, poucas escolas tiveram resultado no 9º ano e no Ensino Médio.</li>
-      <li><b>Escolas similares.</b> Média do grupo de comparação informado pelo Inep no próprio boletim. O Inse aparece no boletim apenas como nível (de I a VIII), sem valor numérico.</li>
-      <li><b>Foco sugerido.</b> Leitura automática por regras fixas, na ordem: Abaixo do Básico de 25% ou mais indica recomposição da base; zona de fronteira de 15% ou mais indica consolidação da fronteira; 70% ou mais no Adequado e Avançado indica manutenção e avanço; nos demais casos, ação combinada. Os limites são deste painel e servem de ponto de partida. A decisão pedagógica é da equipe da escola.</li>
-      <li><b>Perfil e meta de referência.</b> No plano de cada escola, o perfil segue as mesmas regras do foco sugerido. A meta de referência é calculada em separado para cada avaliação: soma ao resultado de 2025 o ganho das 25% que mais avançaram entre as escolas da URE que partiram de patamar parecido, de 2023 a 2025 no Saeb e de 2024 a 2025 no SARESP. É uma referência deste painel, não uma meta oficial.</li>
-      <li><b>Plano de ação da escola.</b> É um só por escola e considera as duas avaliações de 2025. Para cada etapa e componente, o plano adota a avaliação que mostra a necessidade mais básica, nesta ordem: recomposição da base, travessia da fronteira, ação combinada, últimos estudantes e avanço. Se as duas indicam o mesmo perfil, adota a que tem mais estudantes fora do Adequado, em percentual. Quando só uma avaliou a etapa, usa essa. É uma convenção deste painel, escolhida para não deixar de fora quem precisa de mais apoio. As habilidades de cada passagem de faixa são o texto do Inep para o nível seguinte da escala. O foco de cada agente e as atividades são sugestões deste painel, não norma da Secretaria.</li>
-      <li><b>Habilidades por nível.</b> Na página de cada escola, a descrição do que os estudantes de cada nível provavelmente sabem fazer é o texto do Inep para a escala de proficiência do Saeb. Ela descreve o nível, não os estudantes da escola individualmente.</li>
-      <li>O boletim do Saeb não traz resultado por turma nem por estudante.</li>
-      <li><b>Fonte do SARESP.</b> Microdados do SARESP 2024 e 2025, da Secretaria da Educação do Estado de São Paulo, obtidos da cópia pública no <a href="https://zenodo.org/records/22145688">Zenodo</a> porque o portal da Secretaria recusou o acesso automático. Das 498 médias por escola, etapa e componente, 487 coincidem com as oficiais até a primeira casa decimal e as outras 11 diferem em no máximo 0,6 ponto (médias oficiais lidas em um <a href="https://github.com/pedrosoale/tempo-docente">repositório público que as reproduz</a>). Só entram registros válidos.</li>
-      <li><b>SARESP: o que muda na leitura.</b> As contagens de estudantes são diretas, não estimativas. O 2º ano tem escala com cortes próprios e não se compara ao 5º nem ao 9º. O Ensino Médio não aparece porque fez o Provão Paulista, cujos microdados não trazem proficiência na escala. O alerta de participação abaixo de 80% é critério deste painel, não regra do SARESP. O Inse vem do Saeb. Escolas e turmas com menos de 10 estudantes não aparecem. O resultado por turma existe só no SARESP e serve para localizar onde o apoio é mais necessário, não para avaliar professores.</li>
-      <li><b>Escolas PEI.</b> Programa Ensino Integral, com a carga horária informada pela Seduc-SP no portal <a href="https://transparencia.educacao.sp.gov.br/Home/Programas">Transparência Educação</a>, consultado em 29/12/2026.</li>
+      <li data-so="saeb saresp plano"><b>Duas avaliações, sempre em separado.</b> O botão no alto da página escolhe a avaliação, e tudo abaixo dele mostra só essa. A escala é a mesma no 5º e no 9º ano, mas os percentuais de uma não devem ser lidos como continuação dos da outra. A única parte que usa as duas é o plano de ação de cada escola.</li>
+      <li data-so="saeb plano"><b>Fonte do Saeb.</b> Consulta pública do Boletim da Escola no <a href="https://saeb.inep.gov.br/saeb/">Sistema Saeb do Inep</a>, resultados finais, coletados em 28/12/2026. As médias de 2025 foram conferidas com as planilhas do Ideb 2025 por escola publicadas pelo Inep.</li>
+      <li data-so="saeb"><b>Níveis.</b> Abaixo do Básico, Básico, Adequado e Avançado seguem a classificação do SARESP (Secretaria da Educação do Estado de São Paulo, Sumário Executivo do SARESP 2019), que usa a mesma escala de proficiência do Saeb. Em Língua Portuguesa, Básico, Adequado e Avançado começam em 150, 200 e 250 pontos no 5º ano, em 200, 275 e 325 no 9º ano e em 250, 300 e 375 na 3ª série do Ensino Médio. Em Matemática, em 175, 225 e 275, em 225, 300 e 350 e em 275, 350 e 400. O Inep divulga a distribuição por nível da escala, mas não adota essa classificação. Ela foi aplicada aqui aos resultados do Saeb.</li>
+      <li data-so="saeb saresp"><b>p.p. e pts.</b> A abreviação p.p. significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. A abreviação pts significa pontos da escala de proficiência da avaliação, a mesma em que a média da escola é expressa.</li>
+      <li data-so="saeb saresp plano"><b>Zona de fronteira.</b> Parte do Básico formada pelo nível da escala imediatamente anterior ao Adequado, isto é, os 25 pontos anteriores a ele.</li>
+      <li data-so="saeb"><b>Alunos na fronteira.</b> Estimativa: percentual do nível multiplicado pelo número de presentes. O boletim não divulga contagem de alunos por nível.</li>
+      <li data-so="saeb"><b>URE.</b> Os percentuais da regional são médias das escolas ponderadas pelo número de estudantes presentes. Não incluem escolas sem resultado divulgado.</li>
+      <li data-so="saeb"><b>Escola sem resultado.</b> Pela Portaria Inep nº 435/2025, art. 22, a escola só tem resultado divulgado com pelo menos 10 estudantes presentes e 80% de participação. Em 2021, poucas escolas tiveram resultado no 9º ano e no Ensino Médio.</li>
+      <li data-so="saeb"><b>Escolas similares.</b> Média do grupo de comparação informado pelo Inep no próprio boletim. O Inse aparece no boletim apenas como nível (de I a VIII), sem valor numérico.</li>
+      <li data-so="saeb saresp plano"><b>Foco sugerido.</b> Leitura automática por regras fixas, na ordem: Abaixo do Básico de 25% ou mais indica recomposição da base; zona de fronteira de 15% ou mais indica consolidação da fronteira; 70% ou mais no Adequado e Avançado indica manutenção e avanço; nos demais casos, ação combinada. Os limites são deste painel e servem de ponto de partida. A decisão pedagógica é da equipe da escola.</li>
+      <li data-so="plano"><b>Perfil e meta de referência.</b> No plano de cada escola, o perfil segue as mesmas regras do foco sugerido. A meta de referência é calculada em separado para cada avaliação: soma ao resultado de 2025 o ganho das 25% que mais avançaram entre as escolas da URE que partiram de patamar parecido, de 2023 a 2025 no Saeb e de 2024 a 2025 no SARESP. É uma referência deste painel, não uma meta oficial.</li>
+      <li data-so="plano"><b>Plano de ação da escola.</b> É um só por escola e considera as duas avaliações de 2025. Para cada etapa e componente, o plano adota a avaliação que mostra a necessidade mais básica, nesta ordem: recomposição da base, travessia da fronteira, ação combinada, últimos estudantes e avanço. Se as duas indicam o mesmo perfil, adota a que tem mais estudantes fora do Adequado, em percentual. Quando só uma avaliou a etapa, usa essa. É uma convenção deste painel, escolhida para não deixar de fora quem precisa de mais apoio. As habilidades de cada passagem de faixa são o texto do Inep para o nível seguinte da escala. O foco de cada agente e as atividades são sugestões deste painel, não norma da Secretaria.</li>
+      <li data-so="saeb saresp plano"><b>Habilidades por nível.</b> Na página de cada escola, a descrição do que os estudantes de cada nível provavelmente sabem fazer é o texto do Inep para a escala de proficiência do Saeb. Ela descreve o nível, não os estudantes da escola individualmente.</li>
+      <li data-so="saeb">O boletim do Saeb não traz resultado por turma nem por estudante.</li>
+      <li data-so="saresp plano"><b>Fonte do SARESP.</b> Microdados do SARESP 2024 e 2025, da Secretaria da Educação do Estado de São Paulo, obtidos da cópia pública no <a href="https://zenodo.org/records/22145688">Zenodo</a> porque o portal da Secretaria recusou o acesso automático. Das 498 médias por escola, etapa e componente, 487 coincidem com as oficiais até a primeira casa decimal e as outras 11 diferem em no máximo 0,6 ponto (médias oficiais lidas em um <a href="https://github.com/pedrosoale/tempo-docente">repositório público que as reproduz</a>). Só entram registros válidos.</li>
+      <li data-so="saresp"><b>SARESP: o que muda na leitura.</b> As contagens de estudantes são diretas, não estimativas. O 2º ano tem escala com cortes próprios e não se compara ao 5º nem ao 9º. O Ensino Médio não aparece porque fez o Provão Paulista, cujos microdados não trazem proficiência na escala. O alerta de participação abaixo de 80% é critério deste painel, não regra do SARESP. O Inse vem do Saeb. Escolas e turmas com menos de 10 estudantes não aparecem. O resultado por turma existe só no SARESP e serve para localizar onde o apoio é mais necessário, não para avaliar professores.</li>
+      <li data-so="saeb saresp plano"><b>Escolas PEI.</b> Programa Ensino Integral, com a carga horária informada pela Seduc-SP no portal <a href="https://transparencia.educacao.sp.gov.br/Home/Programas">Transparência Educação</a>, consultado em 29/12/2026.</li>
+      <li data-so="saresp"><b>Níveis.</b> Abaixo do Básico, Básico, Adequado e Avançado são a classificação do próprio SARESP. Em Língua Portuguesa, Básico, Adequado e Avançado começam em 100, 125 e 175 pontos no 2º ano, em 150, 200 e 250 no 5º ano e em 200, 275 e 325 no 9º ano. Em Matemática, em 125, 175 e 200, em 175, 225 e 275 e em 225, 300 e 350. Os cortes foram conferidos com o rótulo de nível gravado em cada registro dos microdados.</li>
+      <li data-so="saresp"><b>URE.</b> Os percentuais da regional são médias das escolas ponderadas pelo número de estudantes com proficiência. Incluem só as escolas do cadastro da URE.</li>
+      <li data-so="saresp"><b>Participação.</b> Estudantes com proficiência divididos pelos registros válidos da escola na etapa, como constam nos microdados. O alerta abaixo de 80% é um critério deste painel, não uma regra do SARESP.</li>
     </ul>
+    <p class="link-matriz" data-so="saeb"><a href="#matrizes">Consultar a matriz de referência do Saeb</a></p>
+    <p class="link-matriz" data-so="saresp"><a href="#matrizes-saresp">Consultar a matriz de referência do SARESP</a></p>
   </section>
   <div id="tip" hidden></div>
 </div>
@@ -285,6 +300,7 @@ details[open] > summary { margin-bottom: 8px; }
 <script src="dados.js"></script>
 <script src="matriz.js"></script>
 <script src="dados-saresp.js"></script>
+<script src="matriz-saresp.js"></script>
 <script src="escola-saresp.js"></script>
 <script>
 (function () {
@@ -308,7 +324,7 @@ details[open] > summary { margin-bottom: 8px; }
   });
   var nome = {};
   D.escolas.forEach(function (e) { nome[e[0]] = e[1]; });
-  var state = { etapa: '5EF', comp: 'LP', ano: 2025, sort: 'adeq', dir: -1, escola: null, prova: 'saeb', view: 'geral', psort: 'nFront', pdir: -1, share: 50 };
+  var state = { etapa: '5EF', comp: 'LP', ano: 2025, sort: 'adeq', dir: -1, escola: null, prova: 'saeb', av: 'saeb', view: 'geral', psort: 'nFront', pdir: -1, share: 50 };
 
   // ---------- utilidades ----------
   function $(id) { return document.getElementById(id); }
@@ -956,9 +972,7 @@ details[open] > summary { margin-bottom: 8px; }
     $('sel-escola').value = cod;
     var meus = rows.filter(function (r) { return r.cod === cod; });
     var com = rows.concat(SP.rows).filter(function (r) { return r.cod === cod && r.inse; }).sort(function (a, b) { return b.ano - a.ano; })[0];
-    var aba = function (k, rota, n, d) { return '<a href="#' + rota + '-' + cod + '"' + (state.prova === k ? ' aria-current="page"' : '') + '><b>' + n + '</b><span>' + d + '</span></a>'; };
-    var h = '<div style="display:flex;flex-direction:column;gap:4px"><h2 style="font-size:24px">' + esc(nome[cod]) + '</h2><p class="muted small">Código Inep ' + cod + '</p><p>' + (PEI[cod] ? '<span class="selo">PEI ' + PEI[cod] + ' horas</span>' : '') + (com ? '<span class="selo">Inse nível ' + com.inse + '</span>' : '') + '</p></div>' +
-      '<nav class="provas" aria-label="Avaliação">' + aba('saeb', 'escola', 'Saeb', 'Inep, 2021 a 2025') + aba('saresp', 'saresp', 'SARESP', 'Seduc-SP, 2024 e 2025') + aba('plano', 'plano', 'Plano de ação', 'Usa as duas avaliações') + '</nav>';
+    var h = '<div style="display:flex;flex-direction:column;gap:4px"><h2 style="font-size:24px">' + esc(nome[cod]) + '</h2><p class="muted small">Código Inep ' + cod + '</p><p>' + (PEI[cod] ? '<span class="selo">PEI ' + PEI[cod] + ' horas</span>' : '') + (com ? '<span class="selo">Inse nível ' + com.inse + '</span>' : '') + '</p></div>';
     if (state.prova !== 'plano') h += '<p class="small muted leg-un"><b>p.p.</b> significa pontos percentuais: é a diferença entre dois percentuais. Passar de 40% para 45% é um aumento de 5 p.p. <b>pts</b> significa pontos da escala de proficiência do ' + PROVA[state.prova] + ', a mesma em que a média da escola é expressa.</p>';
     if (state.prova !== 'saeb') { box.innerHTML = h + (state.prova === 'plano' ? planoEscola(cod) : SP.corpo(cod)); bindTips(box); return; }
     if (!meus.length) {
@@ -999,30 +1013,56 @@ details[open] > summary { margin-bottom: 8px; }
   }
   // ---------- rotas ----------
   function rotaDe(cod) { return '#' + (state.prova === 'saeb' ? 'escola' : state.prova) + '-' + cod; }
+  // endereços: #geral, #prioridades, #matrizes (Saeb) e os mesmos com -saresp; #escola-N (Saeb), #saresp-N, #plano-N
+  var ETAPAS_AV = { saeb: ['5EF', '9EF', '3EM'], saresp: ['2EF', '5EF', '9EF'] }, SECAO = { geral: 'geral', prio: 'prioridades', matriz: 'matrizes' };
   function rota() {
-    var hsh = location.hash.replace('#', ''), m = /^(escola|saresp|plano)-(\d+)$/.exec(hsh);
+    var hsh = location.hash.replace('#', ''), m = /^(escola|saresp|plano)-(\d+)$/.exec(hsh), s = /^(geral|prioridades|matrizes)(-saresp)?$/.exec(hsh);
     var naEscola = !!m || hsh === 'escola';
-    if (m) { state.prova = m[1] === 'escola' ? 'saeb' : m[1]; state.escola = +m[2]; }
+    if (m) { state.prova = m[1] === 'escola' ? 'saeb' : m[1]; state.escola = +m[2]; if (state.prova !== 'plano') state.av = state.prova; }
+    else if (!naEscola) { state.av = s && s[2] ? 'saresp' : 'saeb'; state.prova = state.av; }
     if (naEscola && !state.escola) state.escola = D.escolas[0][0];
-    state.view = naEscola ? 'escola' : hsh === 'prioridades' ? 'prio' : hsh === 'matrizes' ? 'matriz' : 'geral';
-    [['geral', 'view-geral', 'tab-geral'], ['prio', 'view-prio', 'tab-prio'], ['escola', 'view-escola', 'tab-escola'], ['matriz', 'view-matriz', 'tab-matriz']].forEach(function (v) {
-      $(v[1]).hidden = state.view !== v[0];
+    state.view = naEscola ? 'escola' : s && s[1] === 'prioridades' ? 'prio' : s && s[1] === 'matrizes' ? 'matriz' : 'geral';
+    var atual = naEscola ? state.prova : state.av, suf = state.av === 'saresp' ? '-saresp' : '';
+    document.body.dataset.av = atual;
+    // botões da avaliação: conservam a seção e a escola em que a pessoa está
+    var alvo = function (k) { return naEscola ? '#' + (k === 'saeb' ? 'escola' : k) + '-' + state.escola : '#' + SECAO[state.view] + (k === 'saresp' ? '-saresp' : ''); };
+    var bt = function (k, n, d) { return '<a href="' + alvo(k) + '"' + (atual === k ? ' aria-current="page"' : '') + '><b>' + n + '</b><span>' + d + '</span></a>'; };
+    var pv = $('provas'), foco = pv.contains(document.activeElement);
+    pv.className = 'provas' + (naEscola ? '' : ' dois');
+    pv.innerHTML = bt('saeb', 'Saeb', 'Inep, 2021 a 2025') + bt('saresp', 'SARESP', 'Seduc-SP, 2024 e 2025') + (naEscola ? bt('plano', 'Plano de ação', 'Usa as duas avaliações') : '');
+    if (foco) pv.querySelector('[aria-current]').focus();
+    $('av-rot').textContent = naEscola ? 'Escolha o que ver desta escola.' : 'Escolha a avaliação. Tudo abaixo mostra só a que estiver marcada.';
+    $('tab-geral').setAttribute('href', '#geral' + suf); $('tab-prio').setAttribute('href', '#prioridades' + suf); $('volta-matriz').setAttribute('href', '#geral' + suf);
+    $('tab-escola').setAttribute('href', state.escola ? '#' + (state.av === 'saeb' ? 'escola' : 'saresp') + '-' + state.escola : state.av === 'saeb' ? '#escola' : '#saresp-' + D.escolas[0][0]);
+    [['geral', 'view-geral', 'tab-geral'], ['prio', 'view-prio', 'tab-prio'], ['escola', 'view-escola', 'tab-escola'], ['matriz', 'view-matriz']].forEach(function (v) {
+      $(v[1]).hidden = state.view !== v[0]; if (!v[2]) return;
       if (state.view === v[0]) $(v[2]).setAttribute('aria-current', 'page'); else $(v[2]).removeAttribute('aria-current');
     });
-    var nv = document.querySelector('nav.tabs'), at = nv.querySelector('[aria-current]'); if (at) nv.scrollLeft = at.offsetLeft - 16;
+    $('secoes').hidden = state.view === 'matriz';
+    var nv = $('secoes'), at = nv.querySelector('[aria-current]'); if (at) nv.scrollLeft = at.offsetLeft - 16;
     $('filtros').hidden = naEscola || state.view === 'matriz';
-    if (state.view === 'matriz') { if (!$('m-corpo').innerHTML) $('m-corpo').innerHTML = matrizHtml(); window.scrollTo(0, 0); return; }
-    $('tab-escola').setAttribute('href', state.escola ? rotaDe(state.escola) : '#escola');
     hideTip();
+    if (state.view === 'matriz') { $('m-corpo').innerHTML = matrizHtml(); $('m-corpo-saresp').innerHTML = SP.matrizHtml(); window.scrollTo(0, 0); return; }
     if (naEscola) { if (!$('sel-escola').querySelector('option[value="' + state.escola + '"]')) { $('busca').value = ''; fillEscolas(''); } renderEscola(); var ch = state.escola; if (rota.ult !== ch) window.scrollTo(0, 0); rota.ult = ch; }
-    else { rota.ult = null; redesenha(); }
+    else { rota.ult = null; filtros(); redesenha(); }
   }
-  function redesenha() { if (state.view === 'prio') renderPrio(); else if (state.view === 'geral') renderGeral(); }
+  // etapas e edições disponíveis mudam com a avaliação
+  function filtros() {
+    var ets = ETAPAS_AV[state.av], anos = (state.av === 'saresp' ? SP.ANOS : ANOS).slice().reverse();
+    if (ets.indexOf(state.etapa) < 0) state.etapa = '5EF';
+    if (anos.indexOf(state.ano) < 0) state.ano = anos[0];
+    document.querySelectorAll('#seg-etapa button').forEach(function (b) { b.hidden = ets.indexOf(b.dataset.v) < 0; });
+    $('sel-ano').innerHTML = anos.map(function (a) { return '<option value="' + a + '">' + a + '</option>'; }).join('');
+  }
+  function redesenha() {
+    if (state.view !== 'prio' && state.view !== 'geral') return;
+    if (state.av === 'saresp') SP.desenha(state.view, state); else if (state.view === 'prio') renderPrio(); else renderGeral();
+  }
 
   document.querySelectorAll('#seg-etapa button').forEach(function (b) { b.addEventListener('click', function () { state.etapa = b.dataset.v; redesenha(); }); });
   document.querySelectorAll('#seg-comp button').forEach(function (b) { b.addEventListener('click', function () { state.comp = b.dataset.v; redesenha(); }); });
   $('sel-ano').addEventListener('change', function () { state.ano = +this.value; redesenha(); });
-  $('p-share').addEventListener('input', function () { state.share = +this.value; renderPrio(); });
+  $('p-share').addEventListener('input', function () { state.share = +this.value; redesenha(); });
   $('sel-escola').addEventListener('change', function () { if (this.value) location.hash = rotaDe(this.value); });
   $('busca').addEventListener('input', function () {
     var l = fillEscolas(this.value);

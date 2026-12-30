@@ -18,6 +18,10 @@
   });
   var nome = {};
   D.escolas.forEach(function (e) { nome[e[0]] = e[1]; });
+  var state = { etapa: '5EF', comp: 'LP', ano: 2025, sort: 'adeq', dir: -1, escola: null, view: 'geral', psort: 'nFront', pdir: -1, share: 50 };
+
+  // ---------- utilidades ----------
+  function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function f1(x) { return x == null ? '–' : x.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
   function f0(x) { return x == null ? '–' : Math.round(x).toLocaleString('pt-BR'); }
@@ -50,6 +54,28 @@
   function grupos(niveis, etapa, comp) { var g = [0, 0, 0, 0, 0]; niveis.forEach(function (v, k) { g[classe(etapa, comp, k)] += v || 0; }); return g; }
   function G(r) { return r.g || (r.g = grupos(r.niveis, r.etapa, r.comp)); }
 
+  // ---------- dica flutuante ----------
+  var tip = $('tip'), wrap = $('wrap');
+  function showTip(html, ev) {
+    tip.innerHTML = html; tip.hidden = false;
+    var wr = wrap.getBoundingClientRect();
+    var x = ev.clientX - wr.left + 12, y = ev.clientY - wr.top + 14;
+    var tw = tip.offsetWidth, th = tip.offsetHeight;
+    if (x + tw > wr.width - 8) x = Math.max(8, ev.clientX - wr.left - tw - 12);
+    if (ev.clientY + th + 20 > window.innerHeight) y = ev.clientY - wr.top - th - 12;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hideTip() { tip.hidden = true; }
+  function bindTips(root) {
+    root.querySelectorAll('[data-tip]').forEach(function (el) {
+      el.addEventListener('pointerenter', function (ev) { showTip(el.getAttribute('data-tip'), ev); });
+      el.addEventListener('pointermove', function (ev) { showTip(el.getAttribute('data-tip'), ev); });
+      el.addEventListener('pointerleave', hideTip);
+      el.addEventListener('click', function (ev) { showTip(el.getAttribute('data-tip'), ev); ev.stopPropagation(); });
+    });
+  }
+  document.addEventListener('click', hideTip);
+
   // ---------- barra empilhada: Abaixo do Básico | Básico | fronteira | Adequado | Avançado ----------
   function stack(g, rotulo, thin, nFront) {
     var t = '<b>' + esc(rotulo) + '</b>', al = rotulo;
@@ -62,6 +88,214 @@
       h += '<span class="k-' + s[0] + '" style="flex:' + g[i] + ' 0 0">' + (!thin && g[i] >= 14 ? f0(g[i]) + '%' : '') + '</span>';
     });
     return h + '</div>';
+  }
+
+  // ---------- VISÃO GERAL ----------
+  function anoAnterior(ano) { var i = ANOS.indexOf(ano); return i > 0 ? ANOS[i - 1] : null; }
+
+  function renderGeral() {
+    var rs = sel(state.etapa, state.comp, state.ano), ag = agrega(rs);
+    var ant = anoAnterior(state.ano), agAnt = ant ? agrega(sel(state.etapa, state.comp, ant)) : null;
+    var corte = CORTE[state.etapa][state.comp];
+    document.querySelectorAll('#seg-etapa button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === state.etapa); });
+    document.querySelectorAll('#seg-comp button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === state.comp); });
+    $('sel-ano').value = state.ano;
+
+    if (!ag) {
+      $('g-frase').textContent = 'Nenhuma escola da URE teve resultado divulgado nesta etapa em ' + state.ano + '.';
+      $('g-tiles').innerHTML = ''; 
+    } else {
+      $('g-frase').innerHTML = 'Em ' + state.ano + ', <b>' + pct(ag.adeq) + '</b> dos estudantes de ' + ETAPA_C[state.etapa] + ' avaliados em ' + COMP[state.comp] +
+        ' estavam nos níveis Adequado ou Avançado (' + corte + ' pontos ou mais), e <b>' + pct(ag.front) + '</b> ficaram na zona de fronteira do Básico, entre ' + (corte - 25) + ' e ' + corte + ' pontos, o que corresponde a <b>' + f0(ag.nFront) + '</b> estudantes.';
+      var dA = agAnt ? ag.adeq - agAnt.adeq : null, dM = agAnt ? ag.media - agAnt.media : null;
+      var cmp = ant ? ' ante ' + ant : '';
+      $('g-tiles').innerHTML =
+        tile('Escolas com resultado', f0(ag.escolas), 'de 90 no cadastro da URE') +
+        tile('Adequado e Avançado', pct(ag.adeq), dA == null ? 'primeira edição do painel' : delta(dA, ' p.p.', 1) + cmp) +
+        tile('Zona de fronteira', pct(ag.front), '' + f0(ag.nFront) + ' estudantes') +
+        tile('Proficiência média', f1(ag.media), dM == null ? 'primeira edição do painel' : delta(dM, ' pts', 1) + cmp) +
+        tile('Participação', pct(ag.part), f0(ag.pres) + ' avaliados de ' + f0(ag.mat));
+    }
+
+    var h = '', cont = [];
+    ANOS.forEach(function (a) {
+      var x = agrega(sel(state.etapa, state.comp, a));
+      h += '<div class="stackrow"><span class="yr num">' + a + '</span>' + (x ? stack(x.g, 'URE, ' + a, false, x.nFront) : '<span class="nodata">sem escolas com resultado</span>') + '</div>';
+      if (x) cont.push(a + ': ' + x.escolas);
+    });
+    $('g-stack').innerHTML = h;
+    $('g-stack-nota').textContent = 'Escolas com resultado em cada edição: ' + cont.join(', ') + '. O conjunto de escolas muda entre edições, o que limita a comparação direta.';
+    bindTips($('g-stack'));
+
+    renderStrip(rs, ag);
+    renderTabela(rs);
+  }
+  function tile(lab, val, sub) { return '<div class="tile"><span class="lab">' + lab + '</span><span class="val num">' + val + '</span><span class="sub">' + sub + '</span></div>'; }
+
+  function renderStrip(rs, ag) {
+    var box = $('g-strip');
+    if (!rs.length) { box.innerHTML = '<p class="nodata">Sem escolas com resultado nesta seleção.</p>'; return; }
+    var niveis = ['IV', 'V', 'VI', 'III', 'VII', 'II', 'VIII', 'I'].filter(function (n) { return rs.some(function (r) { return r.inse === n; }); })
+      .sort(function (a, b) { return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].indexOf(a) - ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].indexOf(b); });
+    var W = Math.max(300, box.clientWidth), ml = 58, mr = 14, mt = 22, rh = 54, mb = 30;
+    var H = mt + rh * niveis.length + mb, pw = W - ml - mr;
+    var X = function (v) { return ml + pw * v / 100; };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Percentual de estudantes no nível adequado em cada escola, agrupado pelo nível socioeconômico da escola">';
+    [0, 25, 50, 75, 100].forEach(function (t) {
+      s += '<line x1="' + X(t) + '" x2="' + X(t) + '" y1="' + mt + '" y2="' + (H - mb) + '" stroke="var(--line)"/>' +
+        '<text x="' + X(t) + '" y="' + (H - mb + 16) + '" text-anchor="' + (t === 0 ? 'start' : t === 100 ? 'end' : 'middle') + '">' + t + '%</text>';
+    });
+    niveis.forEach(function (n, i) {
+      var cy = mt + rh * i + rh / 2;
+      var qt = rs.filter(function (r) { return r.inse === n; }).length;
+      s += '<text x="0" y="' + (cy - 2) + '" class="v">Nível ' + n + '</text><text x="0" y="' + (cy + 13) + '">' + qt + (qt === 1 ? ' escola' : ' escolas') + '</text>';
+      s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + (cy + rh / 2 - 1) + '" y2="' + (cy + rh / 2 - 1) + '" stroke="var(--line)"/>';
+    });
+    if (ag) {
+      var lx = X(ag.adeq);
+      s += '<line x1="' + lx + '" x2="' + lx + '" y1="' + (mt - 6) + '" y2="' + (H - mb) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
+        '<text x="' + lx + '" y="' + (mt - 10) + '" text-anchor="' + (ag.adeq > 78 ? 'end' : ag.adeq < 22 ? 'start' : 'middle') + '">URE ' + pct(ag.adeq) + '</text>';
+    }
+    rs.forEach(function (r) {
+      var i = niveis.indexOf(r.inse), cy = mt + rh * i + rh / 2;
+      var j = ((r.cod * 7919) % 31) / 30 - 0.5; // espalhamento vertical fixo por escola
+      var t = '<b>' + esc(nome[r.cod]) + '</b><br>Adequado: ' + pct(r.adeq) + '<br>Zona de fronteira: ' + pct(r.front) + '<br>Média: ' + f1(r.media) + '<br>Inse: nível ' + r.inse;
+      s += '<a href="#saresp-' + r.cod + '" aria-label="' + esc(nome[r.cod] + ', ' + pct(r.adeq) + ' no Adequado e Avançado') + '"><circle class="hit" cx="' + X(r.adeq).toFixed(1) + '" cy="' + (cy + j * (rh - 22)).toFixed(1) + '" r="5" fill="var(--c-adeq)" stroke="var(--surface)" stroke-width="2" data-tip="' + esc(t) + '"/></a>';
+    });
+    box.innerHTML = s + '</svg>';
+    bindTips(box);
+  }
+
+  var COLS = [
+    ['nome', 'Escola', function (r) { return nome[r.cod]; }],
+    ['adeq', 'Adequado e Avançado', function (r) { return r.adeq; }],
+    ['dAdeq', 'Variação (p.p.)', function (r) { return r.dAdeq; }],
+    ['front', 'Zona de fronteira', function (r) { return r.front; }],
+    ['nFront', 'Alunos na fronteira', function (r) { return r.nFront; }],
+    ['dist', 'Distribuição', null],
+    ['media', 'Média', function (r) { return r.media; }],
+    ['dMedia', 'Variação (pts)', function (r) { return r.dMedia; }],
+    ['pres', 'Avaliados', function (r) { return r.pres; }],
+    ['part', 'Participação', function (r) { return r.part; }],
+    ['inse', 'Inse', function (r) { return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].indexOf(r.inse); }]
+  ];
+  function renderTabela(rs) {
+    var t = $('g-table');
+    $('g-tab-titulo').textContent = 'Escolas com resultado em ' + state.ano + ': ' + ETAPA_C[state.etapa] + ', ' + COMP[state.comp] + ' (' + rs.length + ')';
+    t.tHead.innerHTML = '<tr>' + COLS.map(function (c) {
+      if (!c[2]) return '<th class="l">' + c[1] + '</th>';
+      var srt = state.sort === c[0] ? ' aria-sort="' + (state.dir > 0 ? 'ascending' : 'descending') + '"' : '';
+      return '<th><button type="button" data-sort="' + c[0] + '"' + srt + '>' + c[1] + '</button></th>';
+    }).join('') + '</tr>';
+    var get = COLS.filter(function (c) { return c[0] === state.sort; })[0][2];
+    var ord = rs.slice().sort(function (a, b) {
+      var x = get(a), y = get(b);
+      if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+      return (typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y) * state.dir;
+    });
+    t.tBodies[0].innerHTML = ord.map(function (r) {
+      return '<tr><td><a href="#saresp-' + r.cod + '">' + esc(nome[r.cod]) + '</a></td>' +
+        '<td class="num">' + pct(r.adeq) + '</td><td class="num">' + delta(r.dAdeq, '', 1) + '</td>' +
+        '<td class="num">' + pct(r.front) + '</td><td class="num">' + f0(r.nFront) + '</td>' +
+        '<td class="l">' + stack(G(r), nome[r.cod], true, r.nFront) + '</td>' +
+        '<td class="num">' + f1(r.media) + '</td><td class="num">' + delta(r.dMedia, '', 1) + '</td>' +
+        '<td class="num">' + f0(r.pres) + '</td><td class="num">' + pct(r.part) + '</td><td>' + r.inse + '</td></tr>';
+    }).join('') || '<tr><td colspan="11" class="muted">Nenhuma escola com resultado nesta seleção.</td></tr>';
+    t.tHead.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.dataset.sort;
+        if (state.sort === k) state.dir = -state.dir; else { state.sort = k; state.dir = k === 'nome' ? 1 : -1; }
+        renderTabela(sel(state.etapa, state.comp, state.ano));
+      });
+    });
+    bindTips(t);
+  }
+
+  // ---------- PRIORIDADES ----------
+  function baseCritica(r) { return G(r)[0]; } // percentual no nível Abaixo do Básico
+  var PCOLS = [
+    ['nome', 'Escola', function (r) { return nome[r.cod]; }],
+    ['nFront', 'Alunos na fronteira', function (r) { return r.nFront; }],
+    ['adeq', 'Adequado e Avançado', function (r) { return r.adeq; }],
+    ['sim', 'Simulado', function (r) { return r.adeq + r.front * state.share / 100; }],
+    ['ganho', 'Ganho (p.p.)', function (r) { return r.front * state.share / 100; }],
+    ['barra', 'Atual e ganho', null],
+    ['base', 'Abaixo do Básico', function (r) { return baseCritica(r); }],
+    ['nBase', 'Alunos Abaixo do Básico', function (r) { return baseCritica(r) * r.pres / 100; }],
+    ['part', 'Participação', function (r) { return r.part; }]
+  ];
+  function renderPrio() {
+    var rs = sel(state.etapa, state.comp, state.ano), ag = agrega(rs), sh = state.share / 100;
+    document.querySelectorAll('#seg-etapa button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === state.etapa); });
+    document.querySelectorAll('#seg-comp button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === state.comp); });
+    $('sel-ano').value = state.ano; $('p-share').value = state.share; $('p-share-v').textContent = state.share + '%';
+    if (!ag) { $('p-frase').textContent = 'Nenhuma escola da URE teve resultado divulgado nesta etapa em ' + state.ano + '.'; }
+    else {
+      var wb = 0; rs.forEach(function (r) { wb += baseCritica(r) * r.pres / 100; });
+      $('p-frase').innerHTML = 'Em ' + state.ano + ', ' + ETAPA_C[state.etapa] + ', ' + COMP[state.comp] + ': se <b>' + state.share + '%</b> dos ' + f0(ag.nFront) + ' estudantes da zona de fronteira cruzassem o corte, a URE passaria de <b>' + pct(ag.adeq) + '</b> para <b>' + pct(ag.adeq + ag.front * sh) + '</b> no Adequado e Avançado. No nível Abaixo do Básico estão <b>' + f0(wb) + '</b> estudantes (' + pct(100 * wb / ag.pres) + ').';
+    }
+    renderQuad(rs, ag);
+    renderPTabela(rs);
+    var ant = anoAnterior(state.ano), el = $('p-perda');
+    if (!ant) { el.textContent = 'Não há edição anterior a ' + state.ano + ' neste painel para comparar.'; return; }
+    var tem = {}; rs.forEach(function (r) { tem[r.cod] = 1; });
+    var perd = sel(state.etapa, state.comp, ant).filter(function (r) { return !tem[r.cod]; });
+    el.innerHTML = perd.length ? 'Tiveram resultado em ' + ant + ' e não em ' + state.ano + ': ' + perd.map(function (r) { return '<a href="#saresp-' + r.cod + '">' + esc(nome[r.cod]) + '</a>'; }).join(', ') + '. As causas possíveis são menos de 10 estudantes avaliados ou o fim da oferta da etapa na escola. Os microdados não informam qual delas ocorreu.'
+      : 'Todas as escolas com resultado em ' + ant + ' nesta etapa também têm resultado em ' + state.ano + '.';
+  }
+  function renderQuad(rs, ag) {
+    var box = $('p-quad'), pts = rs.filter(function (r) { return r.dAdeq != null; });
+    if (!pts.length) { box.innerHTML = '<p class="nodata">Sem escolas com variação calculável nesta seleção.</p>'; $('p-quad-cont').innerHTML = ''; return; }
+    var W = Math.max(300, box.clientWidth), H = Math.min(420, Math.max(300, W * 0.5)), ml = 40, mr = 16, mt = 26, mb = 40, pw = W - ml - mr, ph = H - mt - mb;
+    var ys = pts.map(function (r) { return r.dAdeq; }), lim = Math.max(10, Math.ceil(Math.max.apply(null, ys.map(Math.abs)) / 10) * 10);
+    var xs = pts.map(function (r) { return r.adeq; }), x0 = Math.max(0, Math.floor(Math.min.apply(null, xs) / 10) * 10 - 10), x1 = Math.min(100, Math.ceil(Math.max.apply(null, xs) / 10) * 10 + 10);
+    if (ag.adeq < x0) x0 = Math.floor(ag.adeq / 10) * 10; if (ag.adeq > x1) x1 = Math.ceil(ag.adeq / 10) * 10;
+    var X = function (v) { return ml + pw * (v - x0) / (x1 - x0); }, Y = function (v) { return mt + ph * (lim - v) / (2 * lim); };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Percentual adequado de cada escola contra a variação desde a edição anterior">';
+    for (var t = x0; t <= x1; t += 10) s += '<line x1="' + X(t) + '" x2="' + X(t) + '" y1="' + mt + '" y2="' + (mt + ph) + '" stroke="var(--line)"/><text x="' + X(t) + '" y="' + (mt + ph + 15) + '" text-anchor="middle">' + t + '%</text>';
+    [-lim, -lim / 2, 0, lim / 2, lim].forEach(function (t) { s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(t) + '" y2="' + Y(t) + '" stroke="var(--line)"/><text x="' + (ml - 6) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + (t > 0 ? '+' : t < 0 ? '−' : '') + Math.abs(t) + '</text>'; });
+    s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
+      '<line x1="' + X(ag.adeq) + '" x2="' + X(ag.adeq) + '" y1="' + (mt - 6) + '" y2="' + (mt + ph) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
+      '<text x="' + X(ag.adeq) + '" y="' + (mt - 10) + '" text-anchor="middle">URE ' + pct(ag.adeq) + '</text>' +
+      '<text x="' + (ml + pw / 2) + '" y="' + (H - 4) + '" text-anchor="middle">Percentual no Adequado e Avançado em ' + state.ano + '</text>' +
+      '<text x="' + ml + '" y="' + (mt - 10) + '" text-anchor="end">p.p.</text>';
+    var q = [0, 0, 0, 0];
+    pts.forEach(function (r) {
+      var alto = r.adeq >= ag.adeq, sobe = r.dAdeq >= 0; q[(alto ? 0 : 2) + (sobe ? 0 : 1)]++;
+      var t = '<b>' + esc(nome[r.cod]) + '</b><br>Adequado: ' + pct(r.adeq) + '<br>Variação: ' + (r.dAdeq > 0 ? '+' : r.dAdeq < 0 ? '−' : '') + f1(Math.abs(r.dAdeq)) + ' p.p.<br>Zona de fronteira: ' + pct(r.front) + ' (' + f0(r.nFront) + ')';
+      s += '<a href="#saresp-' + r.cod + '" aria-label="' + esc(nome[r.cod]) + '"><circle class="hit" cx="' + X(r.adeq).toFixed(1) + '" cy="' + Y(r.dAdeq).toFixed(1) + '" r="5" fill="var(--c-adeq)" stroke="var(--surface)" stroke-width="2" data-tip="' + esc(t) + '"/></a>';
+    });
+    box.innerHTML = s + '</svg>';
+    $('p-quad-cont').innerHTML = '<span>Acima da URE e subindo: <b>' + q[0] + '</b></span><span>Acima da URE e caindo: <b>' + q[1] + '</b></span><span>Abaixo da URE e subindo: <b>' + q[2] + '</b></span><span>Abaixo da URE e caindo: <b>' + q[3] + '</b></span>' + (rs.length > pts.length ? '<span>Sem edição anterior para comparar: <b>' + (rs.length - pts.length) + '</b></span>' : '');
+    bindTips(box);
+  }
+  function renderPTabela(rs) {
+    var t = $('p-table');
+    $('p-tab-titulo').textContent = 'Fila de prioridade em ' + state.ano + ': ' + ETAPA_C[state.etapa] + ', ' + COMP[state.comp] + ' (' + rs.length + ' escolas)';
+    t.tHead.innerHTML = '<tr>' + PCOLS.map(function (c) {
+      if (!c[2]) return '<th class="l">' + c[1] + '</th>';
+      var srt = state.psort === c[0] ? ' aria-sort="' + (state.pdir > 0 ? 'ascending' : 'descending') + '"' : '';
+      return '<th><button type="button" data-sort="' + c[0] + '"' + srt + '>' + c[1] + '</button></th>';
+    }).join('') + '</tr>';
+    var get = PCOLS.filter(function (c) { return c[0] === state.psort; })[0][2];
+    var ord = rs.slice().sort(function (a, b) { var x = get(a), y = get(b); return (typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y) * state.pdir; });
+    t.tBodies[0].innerHTML = ord.map(function (r) {
+      var g = r.front * state.share / 100, b = baseCritica(r);
+      var tp = '<b>' + esc(nome[r.cod]) + '</b><br>Adequado e Avançado: ' + pct(r.adeq) + '<br>Ganho simulado: +' + f1(g) + ' p.p.<br>Simulado: ' + pct(r.adeq + g);
+      return '<tr><td><a href="#saresp-' + r.cod + '">' + esc(nome[r.cod]) + '</a></td>' +
+        '<td class="num">' + f0(r.nFront) + '</td><td class="num">' + pct(r.adeq) + '</td><td class="num">' + pct(r.adeq + g) + '</td><td class="num">+' + f1(g) + '</td>' +
+        '<td class="l"><div class="gain" data-tip="' + esc(tp) + '"><span class="k-adeq" style="width:' + r.adeq + '%"></span><span class="k-front" style="width:' + g + '%"></span></div></td>' +
+        '<td class="num">' + pct(b) + '</td><td class="num">' + f0(b * r.pres / 100) + '</td>' +
+        '<td class="num">' + (r.part < 80 ? '<span class="alerta">⚠ ' + pct(r.part) + '</span>' : pct(r.part)) + '</td></tr>';
+    }).join('') || '<tr><td colspan="9" class="muted">Nenhuma escola com resultado nesta seleção.</td></tr>';
+    t.tHead.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.dataset.sort;
+        if (state.psort === k) state.pdir = -state.pdir; else { state.psort = k; state.pdir = k === 'nome' ? 1 : -1; }
+        renderPTabela(sel(state.etapa, state.comp, state.ano));
+      });
+    });
+    bindTips(t);
   }
 
   function niveisChart(r) {
@@ -257,5 +491,23 @@
     });
     return h;
   }
-  window.SARESP_ESCOLA = { rows: rows, corpo: corpo, G: G, perfilDe: perfilDe, referencia: referencia, NIV: NIV, BASE: BASE };
+  // visão geral e prioridades: mesmos elementos da página, desenhados com os dados do SARESP
+  function desenha(view, st) {
+    ['etapa', 'comp', 'ano', 'share'].forEach(function (k) { state[k] = st[k]; });
+    if (view === 'prio') renderPrio(); else renderGeral();
+  }
+  function matrizHtml(abre) {
+    var MZ = window.MATRIZ_SARESP; if (!MZ) return '';
+    var et = { '5EF': '5º ano do Ensino Fundamental', '9EF': '9º ano do Ensino Fundamental', '3EM': '3ª série do Ensino Médio' }, cp = { LP: 'Língua Portuguesa', MT: 'Matemática' }, h = '';
+    ['5EF', '9EF'].forEach(function (e) { ['LP', 'MT'].forEach(function (c) {
+      var n = 0; MZ[e][c].forEach(function (t) { n += t[1].length; });
+      h += '<details class="hab"' + (abre === e + c ? ' open' : '') + '><summary><b>' + cp[c] + ', ' + et[e] + '</b> <span class="muted">· ' + n + ' habilidades</span></summary>';
+      MZ[e][c].forEach(function (t, i) {
+        h += '<p class="eixo">' + 'Tema ' + (i + 1) + '. ' + t[0] + '</p><ul>' + t[1].map(function (d) { return '<li><b>' + d[0] + '</b> ' + d[1] + ' <span class="muted">(' + d[2] + ')</span></li>'; }).join('') + '</ul>';
+      });
+      h += '</details>';
+    }); });
+    return h;
+  }
+  window.SARESP_ESCOLA = { desenha: desenha, matrizHtml: matrizHtml, ANOS: ANOS,  rows: rows, corpo: corpo, G: G, perfilDe: perfilDe, referencia: referencia, NIV: NIV, BASE: BASE };
 })();
