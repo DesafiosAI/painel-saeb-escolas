@@ -242,7 +242,7 @@
     if (!ant) { el.textContent = 'Não há edição anterior a ' + state.ano + ' neste painel para comparar.'; return; }
     var tem = {}; rs.forEach(function (r) { tem[r.cod] = 1; });
     var perd = sel(state.etapa, state.comp, ant).filter(function (r) { return !tem[r.cod]; });
-    el.innerHTML = perd.length ? 'Tiveram resultado em ' + ant + ' e não em ' + state.ano + ': ' + perd.map(function (r) { return '<a href="#saresp-' + r.cod + '">' + esc(nome[r.cod]) + '</a>'; }).join(', ') + '. As causas possíveis são menos de 10 estudantes avaliados ou o fim da oferta da etapa na escola. Os microdados não informam qual delas ocorreu.'
+    el.innerHTML = perd.length ? 'Tiveram resultado em ' + ant + ' e não em ' + state.ano + ': ' + perd.map(function (r) { return '<a href="#saresp-' + r.cod + '">' + esc(nome[r.cod]) + '</a>'; }).join(', ') + '. As causas possíveis são menos de 10 estudantes avaliados ou o fim da oferta da etapa na escola. Os dados não informam qual delas ocorreu.'
       : 'Todas as escolas com resultado em ' + ant + ' nesta etapa também têm resultado em ' + state.ano + '.';
   }
   function renderQuad(rs, ag) {
@@ -379,7 +379,7 @@
         nomes.map(function (n, i) { return '<tr><td style="min-width:0">' + n + '</td><td class="num">' + pct(g[i]) + '</td><td class="num">' + pct(gs[i]) + '</td><td class="num">' + sinal(g[i] - gs[i], '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
     }
     var hc = histChart(r);
-    if (hc) h += '<p><b>Proficiência média por edição</b>, conforme o boletim mais recente da escola</p>' + hc;
+    if (hc) h += '<p><b>Proficiência média por edição</b></p>' + hc;
     // escolas de referência: entre as comparáveis (mesma jornada), as de resultado maior
     h += '<p><b>Escolas de referência.</b> ';
     if (!cp) h += 'Não há pelo menos três outras escolas ' + jn + ' da URE com resultado nesta etapa em ' + r.ano + ' para comparar.';
@@ -481,7 +481,7 @@
   // conteúdo da aba SARESP de uma escola
   function corpo(cod) {
     var meus = rows.filter(function (r) { return r.cod === cod; }), h = '';
-    if (!meus.length) return '<section class="card"><p>Esta escola não tem resultado do SARESP em 2024 ou 2025 no 2º, no 5º ou no 9º ano, ou teve menos de 10 estudantes avaliados. O Ensino Médio fez o Provão Paulista, cujos microdados não trazem proficiência na escala.</p></section>';
+    if (!meus.length) return '<section class="card"><p>Esta escola não tem resultado do SARESP em 2024 ou 2025 no 2º, no 5º ou no 9º ano, ou teve menos de 10 estudantes avaliados. O Ensino Médio fez o Provão Paulista, cujos resultados não trazem proficiência na escala.</p></section>';
     var J = window.JORNADA, jd = J.de(cod), jr = jd === 'pei' ? 'PEI da URE' : 'de tempo parcial da URE';
     ['2EF', '5EF', '9EF'].forEach(function (et) {
       var re = meus.filter(function (r) { return r.etapa === et; });
