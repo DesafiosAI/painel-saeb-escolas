@@ -127,8 +127,9 @@
     $('g-stack-nota').textContent = 'Escolas com resultado em cada edição: ' + cont.join(', ') + '. O conjunto de escolas muda entre edições, o que limita a comparação direta.';
     bindTips($('g-stack'));
 
-    renderStrip(rs, ag);
-    renderTabela(rs);
+    window.JORNADA.barras(rs); var rj = window.JORNADA.filtra(rs, window.JORNADA.atual);
+    renderStrip(rj, agrega(rj));
+    renderTabela(rj);
   }
   function tile(lab, val, sub) { return '<div class="tile"><span class="lab">' + lab + '</span><span class="val num">' + val + '</span><span class="sub">' + sub + '</span></div>'; }
 
@@ -154,7 +155,7 @@
     if (ag) {
       var lx = X(ag.adeq);
       s += '<line x1="' + lx + '" x2="' + lx + '" y1="' + (mt - 6) + '" y2="' + (H - mb) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
-        '<text x="' + lx + '" y="' + (mt - 10) + '" text-anchor="' + (ag.adeq > 78 ? 'end' : ag.adeq < 22 ? 'start' : 'middle') + '">URE ' + pct(ag.adeq) + '</text>';
+        '<text x="' + lx + '" y="' + (mt - 10) + '" text-anchor="' + (ag.adeq > 78 ? 'end' : ag.adeq < 22 ? 'start' : 'middle') + '">' + (window.JORNADA.atual === 'pei' ? 'PEI ' : 'Tempo parcial ') + pct(ag.adeq) + '</text>';
     }
     rs.forEach(function (r) {
       var i = niveis.indexOf(r.inse), cy = mt + rh * i + rh / 2;
@@ -181,7 +182,7 @@
   ];
   function renderTabela(rs) {
     var t = $('g-table');
-    $('g-tab-titulo').textContent = 'Escolas com resultado em ' + state.ano + ': ' + ETAPA_C[state.etapa] + ', ' + COMP[state.comp] + ' (' + rs.length + ')';
+    $('g-tab-titulo').textContent = 'Escolas com resultado em ' + state.ano + ': ' + ETAPA_C[state.etapa] + ', ' + COMP[state.comp] + '. Escolas ' + window.JORNADA.nome(window.JORNADA.atual) + ' (' + rs.length + ')';
     t.tHead.innerHTML = '<tr>' + COLS.map(function (c) {
       if (!c[2]) return '<th class="l">' + c[1] + '</th>';
       var srt = state.sort === c[0] ? ' aria-sort="' + (state.dir > 0 ? 'ascending' : 'descending') + '"' : '';
@@ -205,7 +206,7 @@
       b.addEventListener('click', function () {
         var k = b.dataset.sort;
         if (state.sort === k) state.dir = -state.dir; else { state.sort = k; state.dir = k === 'nome' ? 1 : -1; }
-        renderTabela(sel(state.etapa, state.comp, state.ano));
+        renderTabela(window.JORNADA.filtra(sel(state.etapa, state.comp, state.ano), window.JORNADA.atual));
       });
     });
     bindTips(t);
@@ -234,8 +235,9 @@
       var wb = 0; rs.forEach(function (r) { wb += baseCritica(r) * r.pres / 100; });
       $('p-frase').innerHTML = 'Em ' + state.ano + ', ' + ETAPA_C[state.etapa] + ', ' + COMP[state.comp] + ': se <b>' + state.share + '%</b> dos ' + f0(ag.nFront) + ' estudantes da zona de fronteira cruzassem o corte, a URE passaria de <b>' + pct(ag.adeq) + '</b> para <b>' + pct(ag.adeq + ag.front * sh) + '</b> no Adequado e Avançado. No nível Abaixo do Básico estão <b>' + f0(wb) + '</b> estudantes (' + pct(100 * wb / ag.pres) + ').';
     }
-    renderQuad(rs, ag);
-    renderPTabela(rs);
+    window.JORNADA.barras(rs); var rj = window.JORNADA.filtra(rs, window.JORNADA.atual);
+    renderQuad(rj, agrega(rj));
+    renderPTabela(rj);
     var ant = anoAnterior(state.ano), el = $('p-perda');
     if (!ant) { el.textContent = 'Não há edição anterior a ' + state.ano + ' neste painel para comparar.'; return; }
     var tem = {}; rs.forEach(function (r) { tem[r.cod] = 1; });
@@ -256,7 +258,7 @@
     [-lim, -lim / 2, 0, lim / 2, lim].forEach(function (t) { s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(t) + '" y2="' + Y(t) + '" stroke="var(--line)"/><text x="' + (ml - 6) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + (t > 0 ? '+' : t < 0 ? '−' : '') + Math.abs(t) + '</text>'; });
     s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
       '<line x1="' + X(ag.adeq) + '" x2="' + X(ag.adeq) + '" y1="' + (mt - 6) + '" y2="' + (mt + ph) + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' +
-      '<text x="' + X(ag.adeq) + '" y="' + (mt - 10) + '" text-anchor="middle">URE ' + pct(ag.adeq) + '</text>' +
+      '<text x="' + X(ag.adeq) + '" y="' + (mt - 10) + '" text-anchor="middle">' + (window.JORNADA.atual === 'pei' ? 'PEI ' : 'Tempo parcial ') + pct(ag.adeq) + '</text>' +
       '<text x="' + (ml + pw / 2) + '" y="' + (H - 4) + '" text-anchor="middle">Percentual no Adequado e Avançado em ' + state.ano + '</text>' +
       '<text x="' + ml + '" y="' + (mt - 10) + '" text-anchor="end">p.p.</text>';
     var q = [0, 0, 0, 0];
@@ -266,12 +268,13 @@
       s += '<a href="#saresp-' + r.cod + '" aria-label="' + esc(nome[r.cod]) + '"><circle class="hit" cx="' + X(r.adeq).toFixed(1) + '" cy="' + Y(r.dAdeq).toFixed(1) + '" r="5" fill="var(--c-adeq)" stroke="var(--surface)" stroke-width="2" data-tip="' + esc(t) + '"/></a>';
     });
     box.innerHTML = s + '</svg>';
-    $('p-quad-cont').innerHTML = '<span>Acima da URE e subindo: <b>' + q[0] + '</b></span><span>Acima da URE e caindo: <b>' + q[1] + '</b></span><span>Abaixo da URE e subindo: <b>' + q[2] + '</b></span><span>Abaixo da URE e caindo: <b>' + q[3] + '</b></span>' + (rs.length > pts.length ? '<span>Sem edição anterior para comparar: <b>' + (rs.length - pts.length) + '</b></span>' : '');
+    var gj = window.JORNADA.atual === 'pei' ? 'das escolas PEI' : 'das escolas de tempo parcial';
+    $('p-quad-cont').innerHTML = '<span>Acima do percentual ' + gj + ' e subindo: <b>' + q[0] + '</b></span><span>Acima e caindo: <b>' + q[1] + '</b></span><span>Abaixo e subindo: <b>' + q[2] + '</b></span><span>Abaixo e caindo: <b>' + q[3] + '</b></span>' + (rs.length > pts.length ? '<span>Sem edição anterior para comparar: <b>' + (rs.length - pts.length) + '</b></span>' : '');
     bindTips(box);
   }
   function renderPTabela(rs) {
     var t = $('p-table');
-    $('p-tab-titulo').textContent = 'Fila de prioridade em ' + state.ano + ': ' + ETAPA_C[state.etapa] + ', ' + COMP[state.comp] + ' (' + rs.length + ' escolas)';
+    $('p-tab-titulo').textContent = 'Fila de prioridade em ' + state.ano + ': ' + ETAPA_C[state.etapa] + ', ' + COMP[state.comp] + '. Escolas ' + window.JORNADA.nome(window.JORNADA.atual) + ' (' + rs.length + ')';
     t.tHead.innerHTML = '<tr>' + PCOLS.map(function (c) {
       if (!c[2]) return '<th class="l">' + c[1] + '</th>';
       var srt = state.psort === c[0] ? ' aria-sort="' + (state.pdir > 0 ? 'ascending' : 'descending') + '"' : '';
@@ -292,7 +295,7 @@
       b.addEventListener('click', function () {
         var k = b.dataset.sort;
         if (state.psort === k) state.pdir = -state.pdir; else { state.psort = k; state.pdir = k === 'nome' ? 1 : -1; }
-        renderPTabela(sel(state.etapa, state.comp, state.ano));
+        renderPTabela(window.JORNADA.filtra(sel(state.etapa, state.comp, state.ano), window.JORNADA.atual));
       });
     });
     bindTips(t);
@@ -345,7 +348,7 @@
     return s + '</svg></div>';
   }
   function leitura(r) {
-    var ure = agrega(sel(r.etapa, r.comp, r.ano)), g = G(r), gs = r.nivSim ? grupos(r.nivSim, r.etapa, r.comp) : null;
+    var J = window.JORNADA, jn = J.nome(J.de(r.cod)), rsj = J.filtra(sel(r.etapa, r.comp, r.ano), J.de(r.cod)), ure = agrega(rsj), g = G(r), cp = J.comparaveis(rsj, r), gs = cp ? agrega(cp.v).g : null;
     var base = g[0], nBase = base * r.pres / 100, corte = CORTE[r.etapa][r.comp], pAB = NIV[r.etapa][r.comp][0];
     var foco, porque;
     if (base >= 25) { foco = 'Recomposição da base'; porque = pct(base) + ' dos estudantes (' + f0(nBase) + ') estão no nível Abaixo do Básico, com menos de ' + pAB + ' pontos. Para esse grupo, o caminho passa primeiro pelas habilidades dos níveis iniciais da escala.'; }
@@ -353,14 +356,14 @@
     else if (r.adeq >= 70) { foco = 'Manutenção e avanço'; porque = pct(r.adeq) + ' dos estudantes já estão no Adequado ou no Avançado (' + pct(g[4]) + ' no Avançado). O ganho possível está em sustentar esse resultado e levar mais estudantes ao Avançado, sem perder de vista os ' + f0(r.nFront) + ' da fronteira.'; }
     else { foco = 'Ação combinada'; porque = 'Nem o Abaixo do Básico (' + pct(base) + ') nem a zona de fronteira (' + pct(r.front) + ') concentram os estudantes. A parte do Básico mais distante do Adequado reúne ' + pct(g[1]) + '.'; }
     var li = [];
-    if (ure) li.push('<b>Posição.</b> ' + pct(r.adeq) + ' no Adequado e Avançado, ' + sinal(r.adeq - ure.adeq, ' p.p.') + ' em relação à URE (' + pct(ure.adeq) + ').');
+    if (rsj.length > 1) li.push('<b>Posição.</b> ' + pct(r.adeq) + ' no Adequado e Avançado, ' + sinal(r.adeq - ure.adeq, ' p.p.') + ' em relação ao conjunto das ' + rsj.length + ' escolas ' + jn + ' da URE nesta etapa (' + pct(ure.adeq) + ').');
     var hst = (D.historico || {})[r.cod + '|' + r.etapa + '|' + r.comp] || [], v19 = hst.filter(function (p) { return p[0] === 2019; })[0];
     var tend = r.dAdeq == null ? 'Sem edição anterior neste painel para comparar.' : 'O percentual de Adequado e Avançado variou ' + sinal(r.dAdeq, ' p.p.') + ' desde a edição anterior da escola.';
     if (v19 && r.ano > 2019) tend += ' A média de ' + r.ano + ' está ' + sinal(r.media - v19[1], ' pontos') + ' em relação à de 2019, última edição antes da pandemia.';
     li.push('<b>Tendência.</b> ' + tend);
     li.push('<b>Zona de fronteira.</b> ' + f0(r.nFront) + ' estudantes entre ' + (corte - 25) + ' e ' + corte + ' pontos. Se todos chegassem ao Adequado, o percentual de Adequado e Avançado iria a ' + pct(r.adeq + r.front) + '.');
     li.push('<b>Abaixo do Básico.</b> ' + pct(base) + ', ' + f0(nBase) + ' estudantes com menos de ' + pAB + ' pontos.');
-    if (gs) li.push('<b>Escolas similares.</b> A escola tem ' + sinal(r.adeq - gs[3] - gs[4], ' p.p.') + ' de estudantes no Adequado e Avançado e ' + sinal(base - gs[0], ' p.p.') + ' no Abaixo do Básico em relação ao grupo de escolas similares do Inep.');
+    if (gs) li.push('<b>Escolas comparáveis.</b> A escola tem ' + sinal(r.adeq - gs[3] - gs[4], ' p.p.') + ' de estudantes no Adequado e Avançado e ' + sinal(base - gs[0], ' p.p.') + ' no Abaixo do Básico em relação às ' + cp.txt + '.');
     if (r.part < 80) li.push('<span class="alerta">⚠ Participação de ' + pct(r.part) + '.</span> Com tantos ausentes, o resultado pode não representar a etapa inteira.');
     var h = '<div class="plano"><h3>O que o SARESP ' + r.ano + ' indica</h3><p><span class="pill k-foco">Foco indicado pelo SARESP</span> <b>' + foco + '.</b> ' + porque + '</p><ul>' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
     // metas em número de estudantes
@@ -372,18 +375,19 @@
     }
     if (gs) {
       var nomes = GRUPOS.map(function (x) { return x[1]; });
-      h += '<p><b>Distribuição frente às escolas similares</b> (' + r.ano + ')</p><div class="tablewrap"><table><thead><tr><th style="min-width:0">Grupo</th><th>Escola</th><th>Similares</th><th>Diferença (p.p.)</th></tr></thead><tbody>' +
+      h += '<p><b>Distribuição frente às escolas comparáveis</b> (' + r.ano + '): ' + cp.txt + '.</p><div class="tablewrap"><table><thead><tr><th style="min-width:0">Grupo</th><th>Escola</th><th>Comparáveis</th><th>Diferença (p.p.)</th></tr></thead><tbody>' +
         nomes.map(function (n, i) { return '<tr><td style="min-width:0">' + n + '</td><td class="num">' + pct(g[i]) + '</td><td class="num">' + pct(gs[i]) + '</td><td class="num">' + sinal(g[i] - gs[i], '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
     }
     var hc = histChart(r);
     if (hc) h += '<p><b>Proficiência média por edição</b>, conforme o boletim mais recente da escola</p>' + hc;
-    // escolas de referência: mesmo Inse, mesmo recorte, resultado melhor
-    var pares = sel(r.etapa, r.comp, r.ano).filter(function (x) { return x.inse === r.inse && x.cod !== r.cod; });
-    var melhores = pares.filter(function (x) { return x.adeq > r.adeq; }).sort(function (a, b) { return b.adeq - a.adeq; }).slice(0, 3);
+    // escolas de referência: entre as comparáveis (mesma jornada), as de resultado maior
     h += '<p><b>Escolas de referência.</b> ';
-    if (!pares.length) h += 'Não há outra escola da URE com Inse nível ' + r.inse + ' e resultado nesta etapa em ' + r.ano + '.';
-    else if (!melhores.length) h += 'Esta escola tem o maior percentual de Adequado e Avançado entre as ' + (pares.length + 1) + ' da URE com Inse nível ' + r.inse + ' nesta etapa em ' + r.ano + '.';
-    else h += 'Com o mesmo nível de Inse (' + r.inse + ') e percentual de Adequado e Avançado maior em ' + r.ano + ': ' + melhores.map(function (x) { return '<a href="#saresp-' + x.cod + '">' + esc(nome[x.cod]) + '</a> (' + pct(x.adeq) + ')'; }).join(', ') + '.';
+    if (!cp) h += 'Não há pelo menos três outras escolas ' + jn + ' da URE com resultado nesta etapa em ' + r.ano + ' para comparar.';
+    else {
+      var melhores = cp.v.filter(function (x) { return x.adeq > r.adeq; }).sort(function (a, b) { return b.adeq - a.adeq; }).slice(0, 3);
+      if (!melhores.length) h += 'Em ' + r.ano + ', nenhuma das ' + cp.txt + ' teve percentual de Adequado e Avançado maior que o desta escola.';
+      else h += 'Entre as ' + cp.txt + ', tiveram os maiores percentuais de Adequado e Avançado em ' + r.ano + ': ' + melhores.map(function (x) { return '<a href="#saresp-' + x.cod + '">' + esc(nome[x.cod]) + '</a> (' + pct(x.adeq) + ')'; }).join(', ') + '.';
+    }
     return h + '</p></div>';
   }
 
@@ -391,12 +395,12 @@
     var rs = ANOS.map(function (a) { return rows.filter(function (r) { return r.cod === cod && r.etapa === etapa && r.comp === comp && r.ano === a; })[0] || null; });
     var ult = rs.filter(Boolean).pop();
     var h = '<section class="card"><h3>' + COMP[comp] + '</h3>';
-    var ure = agrega(sel(etapa, comp, ult.ano));
+    var cp = window.JORNADA.comparaveis(sel(etapa, comp, ult.ano), ult), mc = cp ? agrega(cp.v).media : null;
     h += '<p class="small muted">Edição mais recente com resultado: ' + ult.ano + '</p><div class="minis">' +
       mini('Adequado e Avançado', pct(ult.adeq), delta(ult.dAdeq, ' p.p.', 1)) +
       mini('Zona de fronteira', pct(ult.front), '' + f0(ult.nFront) + ' estudantes') +
       mini('Proficiência média', f1(ult.media), delta(ult.dMedia, ' pts', 1)) +
-      mini('Média da URE', f1(ure.media), delta(ult.media - ure.media, ' pts', 1) + ' em relação a ela') + '</div>';
+      mini('Média das escolas comparáveis', f1(mc), cp ? delta(ult.media - mc, ' pts', 1) + ' em relação a elas' : 'sem escolas suficientes') + '</div>';
     h += leitura(ult);
     h += '<div class="legend"><span><i class="k-ab"></i>Abaixo do Básico</span><span><i class="k-bas"></i>Básico</span><span><i class="k-front"></i>Básico na zona de fronteira</span><span><i class="k-adeq"></i>Adequado</span><span><i class="k-av"></i>Avançado</span></div>';
     h += '<div style="display:flex;flex-direction:column;gap:8px">';
@@ -434,34 +438,36 @@
     return h + '</details>';
   }
   function perfilDe(r) { var g = G(r); return g[0] >= 25 ? 'recomp' : r.front >= 15 ? 'front' : r.adeq >= 70 ? 'avanco' : 'comb'; }
-  // ganho observado entre 2023 e 2025 nas escolas da URE que partiram de patamar parecido
+  // ganho observado entre 2023 e 2025 nas escolas da URE de mesma jornada que partiram de patamar parecido
   var _pares = {};
-  function paresDe(etapa, comp) {
-    var k = etapa + comp; if (_pares[k]) return _pares[k];
+  function paresDe(etapa, comp, jor) {
+    var k = etapa + comp + jor; if (_pares[k]) return _pares[k];
     var a = sel(etapa, comp, 2024), b = sel(etapa, comp, 2025), p = [];
-    b.forEach(function (r) { var x = a.filter(function (y) { return y.cod === r.cod; })[0]; if (x) p.push([x.adeq, r.adeq - x.adeq]); });
+    b.forEach(function (r) { var x = a.filter(function (y) { return y.cod === r.cod; })[0]; if (x && window.JORNADA.de(r.cod) === jor) p.push([x.adeq, r.adeq - x.adeq]); });
     p.sort(function (x, y) { return x[0] - y[0]; });
     return (_pares[k] = p);
   }
   function quantil(v, q) { var s = v.slice().sort(function (a, b) { return a - b; }), i = (s.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); }
   function referencia(r) {
-    var p = paresDe(r.etapa, r.comp), n = p.length; if (n < 12) return null;
+    var jor = window.JORNADA.de(r.cod), p = paresDe(r.etapa, r.comp, jor), n = p.length; if (n < 5) return null;
+    // menos de 12 escolas da mesma jornada: usa todas, sem dividir pelo ponto de partida
+    if (n < 12) { var tds = p.map(function (x) { return x[1]; }); return { todas: true, jor: jor, n: n, med: quantil(tds, 0.5), q75: quantil(tds, 0.75) }; }
     var t = Math.floor(n / 3), c1 = p[t][0], c2 = p[n - t][0];
     var faixa = r.adeq < c1 ? 0 : r.adeq < c2 ? 1 : 2, grupo = p.filter(function (x) { return faixa === 0 ? x[0] < c1 : faixa === 1 ? x[0] >= c1 && x[0] < c2 : x[0] >= c2; }).map(function (x) { return x[1]; });
     if (grupo.length < 4) return null;
-    return { faixa: faixa, n: grupo.length, med: quantil(grupo, 0.5), q75: quantil(grupo, 0.75), de: faixa === 0 ? null : (faixa === 1 ? c1 : c2), ate: faixa === 0 ? c1 : (faixa === 1 ? c2 : null) };
+    return { faixa: faixa, jor: jor, n: grupo.length, med: quantil(grupo, 0.5), q75: quantil(grupo, 0.75), de: faixa === 0 ? null : (faixa === 1 ? c1 : c2), ate: faixa === 0 ? c1 : (faixa === 1 ? c2 : null) };
   }
   function mini(lab, val, sub) { return '<div class="mini"><div class="lab">' + lab + '</div><div class="val num">' + val + '</div><div class="sub">' + sub + '</div></div>'; }
   // ---------- resultado por turma ----------
-  // componente em que a turma fica mais distante do percentual da URE na mesma etapa e ano
+  // componente em que a turma fica mais distante das escolas da URE de mesma jornada, na mesma etapa e ano
   function apoio(t) {
-    var v = [['LP', t[7]], ['MT', t[11]]].filter(function (x) { return x[1] != null; }).map(function (x) { return [x[0], x[1] - agrega(sel(t[2], x[0], t[0])).adeq]; }).sort(function (a, b) { return a[1] - b[1]; })[0];
-    return v[1] < 0 ? '<b>' + COMP[v[0]] + '</b> (' + sinal(v[1], ' p.p.') + ')' : '<span class="muted">Acima da URE. Menor folga: ' + COMP[v[0]] + ' (' + sinal(v[1], ' p.p.') + ')</span>';
+    var v = [['LP', t[7]], ['MT', t[11]]].filter(function (x) { return x[1] != null; }).map(function (x) { return [x[0], x[1] - agrega(window.JORNADA.filtra(sel(t[2], x[0], t[0]), window.JORNADA.de(t[1]))).adeq]; }).sort(function (a, b) { return a[1] - b[1]; })[0];
+    return v[1] < 0 ? '<b>' + COMP[v[0]] + '</b> (' + sinal(v[1], ' p.p.') + ')' : '<span class="muted">Acima do conjunto. Menor folga: ' + COMP[v[0]] + ' (' + sinal(v[1], ' p.p.') + ')</span>';
   }
   function turmasHtml(cod, et) {
     var ts = D.turmas.filter(function (t) { return t[1] === cod && t[2] === et; });
     if (!ts.length) return '';
-    var h = '<section class="card"><h3>Resultado por turma, ' + ETAPA_C[et] + '</h3><p class="small">A coluna <b>Onde mais precisa de apoio</b> mostra o componente em que a turma ficou mais distante da URE. A distância é a diferença, em p.p., entre o percentual de Adequado e Avançado da turma e o da URE na mesma etapa e ano.</p><p class="small muted">O resultado descreve os estudantes avaliados naquele dia. Ele não mede o trabalho de um professor: depende também do ponto de partida da turma, da frequência e do contexto. Só aparecem turmas com pelo menos 10 estudantes avaliados. Nas pequenas, um ou dois estudantes mudam bastante o percentual. As turmas são as do ano da prova, e os estudantes já mudaram de série.</p>';
+    var h = '<section class="card"><h3>Resultado por turma, ' + ETAPA_C[et] + '</h3><p class="small">A coluna <b>Onde mais precisa de apoio</b> mostra o componente em que a turma ficou mais distante do conjunto das escolas ' + window.JORNADA.nome(window.JORNADA.de(cod)) + ' da URE. A distância é a diferença, em p.p., entre o percentual de Adequado e Avançado da turma e o desse conjunto, na mesma etapa e ano.</p><p class="small muted">O resultado descreve os estudantes avaliados naquele dia. Ele não mede o trabalho de um professor: depende também do ponto de partida da turma, da frequência e do contexto. Só aparecem turmas com pelo menos 10 estudantes avaliados. Nas pequenas, um ou dois estudantes mudam bastante o percentual. As turmas são as do ano da prova, e os estudantes já mudaram de série.</p>';
     ANOS.slice().reverse().forEach(function (a, i) {
       var x = ts.filter(function (t) { return t[0] === a; }).sort(function (p, q) { return (p[4] + p[3]).localeCompare(q[4] + q[3], 'pt-BR'); });
       if (!x.length) return;
@@ -476,13 +482,14 @@
   function corpo(cod) {
     var meus = rows.filter(function (r) { return r.cod === cod; }), h = '';
     if (!meus.length) return '<section class="card"><p>Esta escola não tem resultado do SARESP em 2024 ou 2025 no 2º, no 5º ou no 9º ano, ou teve menos de 10 estudantes avaliados. O Ensino Médio fez o Provão Paulista, cujos microdados não trazem proficiência na escala.</p></section>';
+    var J = window.JORNADA, jd = J.de(cod), jr = jd === 'pei' ? 'PEI da URE' : 'de tempo parcial da URE';
     ['2EF', '5EF', '9EF'].forEach(function (et) {
       var re = meus.filter(function (r) { return r.etapa === et; });
       if (!re.length) return;
       h += '<h2 style="margin-top:8px">' + ETAPA[et] + '</h2><div class="grid2">' + cardComp(cod, et, 'LP') + cardComp(cod, et, 'MT') + '</div>';
-      h += '<section class="card"><h3>Participação e médias por edição</h3><div class="tablewrap"><table><thead><tr><th style="min-width:0">Edição</th><th>Previstos</th><th>Avaliados</th><th>Participação</th><th>Média LP</th><th>URE LP</th><th>Média MT</th><th>URE MT</th></tr></thead><tbody>';
+      h += '<section class="card"><h3>Participação e médias por edição</h3><div class="tablewrap"><table><thead><tr><th style="min-width:0">Edição</th><th>Previstos</th><th>Avaliados</th><th>Participação</th><th>Média LP</th><th>LP, escolas ' + jr + '</th><th>Média MT</th><th>MT, escolas ' + jr + '</th></tr></thead><tbody>';
       ANOS.forEach(function (a) {
-        var lp = re.filter(function (r) { return r.ano === a && r.comp === 'LP'; })[0], mt = re.filter(function (r) { return r.ano === a && r.comp === 'MT'; })[0], x = lp || mt, ul = agrega(sel(et, 'LP', a)), um = agrega(sel(et, 'MT', a));
+        var lp = re.filter(function (r) { return r.ano === a && r.comp === 'LP'; })[0], mt = re.filter(function (r) { return r.ano === a && r.comp === 'MT'; })[0], x = lp || mt, ul = agrega(J.filtra(sel(et, 'LP', a), jd)), um = agrega(J.filtra(sel(et, 'MT', a), jd));
         h += x ? '<tr><td style="min-width:0">' + a + '</td><td class="num">' + f0(x.mat) + '</td><td class="num">' + f0(x.pres) + '</td><td class="num">' + pct(x.part) + '</td><td class="num">' + f1(lp && lp.media) + '</td><td class="num">' + f1(ul && ul.media) + '</td><td class="num">' + f1(mt && mt.media) + '</td><td class="num">' + f1(um && um.media) + '</td></tr>'
           : '<tr><td style="min-width:0">' + a + '</td><td colspan="7" class="l muted">sem resultado nesta etapa</td></tr>';
       });

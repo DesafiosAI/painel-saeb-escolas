@@ -5,6 +5,7 @@ Página de consulta dos resultados do Saeb 2021, 2023 e 2025 e do SARESP 2024 e 
 - `index.html`: a página (visão geral, prioridades e uma página por escola).
 - `dados.js` e `matriz.js`: dados e matrizes do Saeb.
 - `dados-saresp.js`, `matriz-saresp.js` e `escola-saresp.js`: dados, matriz e telas do SARESP.
+- `jornada.js`: lista das escolas PEI e regra que compara só escolas da mesma jornada.
 
 Visão geral e prioridades: `#geral` e `#prioridades` (Saeb), `#geral-saresp` e `#prioridades-saresp` (SARESP).
 
