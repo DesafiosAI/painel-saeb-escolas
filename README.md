@@ -1,9 +1,12 @@
-# Painel Saeb por escola
+# Painel Saeb e SARESP por escola
 
-Página de consulta dos resultados finais do Saeb 2021, 2023 e 2025 por escola estadual de uma regional de ensino (URE) de São Paulo.
+Página de consulta dos resultados do Saeb 2021, 2023 e 2025 e do SARESP 2024 e 2025 por escola estadual de uma regional de ensino (URE) de São Paulo.
 
 - `index.html`: a página (visão geral, prioridades e uma página por escola).
-- `dados.js`: os dados usados pela página.
+- `dados.js` e `matriz.js`: dados e matrizes do Saeb.
+- `dados-saresp.js` e `escola-saresp.js`: dados e aba do SARESP.
+
+Endereços por escola: `#escola-INEP` (Saeb), `#saresp-INEP` (SARESP) e `#plano-INEP` (plano de ação).
 
 É um site estático. Funciona em qualquer hospedagem de arquivos (GitHub Pages, Netlify, Cloudflare Pages ou servidor próprio), sem instalação.
 
@@ -12,4 +15,5 @@ Página de consulta dos resultados finais do Saeb 2021, 2023 e 2025 por escola e
 - Dados públicos do Boletim da Escola, no Sistema Saeb do Inep (https://saeb.inep.gov.br/saeb/), resultados finais, coletados em 28/12/2026.
 - Os níveis Abaixo do Básico, Básico, Adequado e Avançado seguem a classificação do SARESP (Seduc-SP), aplicada à escala do Saeb. O Inep não adota essa classificação.
 - "Zona de fronteira" é a parte do Básico nos 25 pontos anteriores ao Adequado. As contagens de estudantes são estimativas (percentual do nível vezes presentes).
-- Não há dado de estudante ou de turma: o boletim só divulga resultados agregados por escola.
+- SARESP: microdados da Seduc-SP (cópia pública em https://zenodo.org/records/22145688), agregados por escola e por turma, com mínimo de 10 estudantes.
+- Não há dado de estudante. O resultado por turma existe só no SARESP.
