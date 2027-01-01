@@ -19,7 +19,7 @@ Endereços por escola: `#escola-INEP` (Saeb), `#saresp-INEP` (SARESP) e `#plano-
 - SARESP: microdados de 2024 e 2025 da Secretaria da Educação do Estado de São Paulo, obtidos da cópia em https://zenodo.org/records/22145688 (licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Foram agregados por escola e por turma. Das 498 médias por escola, 487 coincidem com as oficiais até a primeira casa decimal e 11 diferem em no máximo 0,6 ponto, conforme as médias reproduzidas em https://github.com/pedrosoale/tempo-docente.
 - Matrizes do Saeb: Inep, [Língua Portuguesa](https://download.inep.gov.br/educacao_basica/prova_brasil_saeb/menu_do_professor/o_que_cai_nas_provas/Matriz_de_Referencia_de_Lingua_Portuguesa.pdf) e [Matemática](https://download.inep.gov.br/educacao_basica/prova_brasil_saeb/menu_do_professor/o_que_cai_nas_provas/Matriz_de_Referencia_de_Matematica.pdf), consultadas em 29/12/2026.
 - Matrizes do SARESP: Seduc-SP, Matrizes de Referência para a Avaliação, Documento Básico, 2009, transcritas da [cópia mantida pela USP](https://fep.if.usp.br/~profis/arquivo/avaliacao/saresp/MR_DocBasico_2019.pdf). Sobre o 2º ano: [publicação do SARESP 2021](https://saresp.vunesp.com.br/2021/resultadoslp2ef.html).
-- Escolas PEI: Seduc-SP, [Transparência Educação](https://transparencia.educacao.sp.gov.br/Home/Programas), consultado em 29/12/2026.
+- Escolas PEI: Seduc-SP, [Transparência Educação](https://transparencia.educacao.sp.gov.br/Home/Programas), consultado em 29 e 31/12/2026.
 - Inse por escola: Inep, [Inse 2023](https://download.inep.gov.br/informacoes_estatisticas/indicadores_educacionais/2023/nivel_socioeconomico/INSE_2023_escolas.xlsx). Horas-aula diárias: Inep, Indicadores Educacionais, Censo Escolar 2021 a 2025.
 
 ## Critérios
